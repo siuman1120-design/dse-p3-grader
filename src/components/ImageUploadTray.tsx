@@ -2,10 +2,12 @@
 
 import { useRef, useState } from "react";
 import { Camera, ImagePlus, X, Loader2 } from "lucide-react";
-import type { UploadedImage } from "@/types/grading";
+import type { AppLanguage, UploadedImage } from "@/types/grading";
 import { compressImageFile } from "@/lib/imageUtils";
+import { getUiCopy } from "@/lib/i18n";
 
 interface ImageUploadTrayProps {
+  language: AppLanguage;
   stepNumber: string;
   title: string;
   subtitle: string;
@@ -17,6 +19,7 @@ interface ImageUploadTrayProps {
 }
 
 export function ImageUploadTray({
+  language,
   stepNumber,
   title,
   subtitle,
@@ -26,6 +29,7 @@ export function ImageUploadTray({
   onRemoveImage,
   maxImages = 8,
 }: ImageUploadTrayProps) {
+  const t = getUiCopy(language);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -37,7 +41,7 @@ export function ImageUploadTray({
 
     const remainingSlots = Math.max(0, maxImages - images.length);
     if (remainingSlots === 0) {
-      setLocalError(`呢一欄最多上載 ${maxImages} 張相。`);
+      setLocalError(t.maxImagesErr(maxImages));
       return;
     }
 
@@ -47,7 +51,7 @@ export function ImageUploadTray({
       const processed = await Promise.all(files.map((file) => compressImageFile(file)));
       onAddImages(processed);
     } catch (err) {
-      setLocalError(err instanceof Error ? err.message : "處理相片時出錯，請重試。");
+      setLocalError(err instanceof Error ? err.message : t.imgErrFallback);
     } finally {
       setIsProcessing(false);
       if (cameraInputRef.current) cameraInputRef.current.value = "";
@@ -68,7 +72,11 @@ export function ImageUploadTray({
           </div>
         </div>
         <span className={`tag-pill ${required ? "tag-required" : "tag-optional"}`}>
-          {images.length > 0 ? `已入 ${images.length} 頁` : required ? "必影" : "強烈建議"}
+          {images.length > 0
+            ? t.tagAdded(images.length)
+            : required
+              ? t.tagRequired
+              : t.tagOptional}
         </span>
       </div>
 
@@ -97,7 +105,7 @@ export function ImageUploadTray({
           disabled={isProcessing}
         >
           {isProcessing ? <Loader2 size={16} className="loading-spinner" /> : <Camera size={16} />}
-          <span>即時影相</span>
+          <span>{t.cameraBtn}</span>
         </button>
         <button
           type="button"
@@ -106,7 +114,7 @@ export function ImageUploadTray({
           disabled={isProcessing}
         >
           <ImagePlus size={16} />
-          <span>相簿揀相（可多選）</span>
+          <span>{t.galleryBtn}</span>
         </button>
       </div>
 
@@ -119,14 +127,14 @@ export function ImageUploadTray({
           {images.map((img, index) => (
             <div key={img.id} className="thumb-item">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img.dataUrl} alt={`${title} 第 ${index + 1} 頁`} />
+              <img src={img.dataUrl} alt={`${title} P.${index + 1}`} />
               <span className="thumb-page-label">
                 P.{index + 1} · {img.sizeKb}KB
               </span>
               <button
                 type="button"
                 className="thumb-remove"
-                aria-label={`移除第 ${index + 1} 頁`}
+                aria-label={language === "en" ? `Remove page ${index + 1}` : `移除第 ${index + 1} 頁`}
                 onClick={() => onRemoveImage(img.id)}
               >
                 <X size={13} />

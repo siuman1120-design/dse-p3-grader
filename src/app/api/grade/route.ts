@@ -3,6 +3,7 @@ import { GoogleGenAI, type Part } from "@google/genai";
 import { buildGradingSystemPrompt, GRADING_RESPONSE_SCHEMA } from "@/lib/prompt";
 import {
   DEFAULT_GEMINI_MODEL,
+  type AppLanguage,
   type GradeApiRequest,
   type GradingReport,
   type RoastLevel,
@@ -33,25 +34,34 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  let language: AppLanguage = "zh";
+
   try {
     const headerApiKey = req.headers.get("x-gemini-api-key")?.trim();
     const apiKey = headerApiKey || process.env.GEMINI_API_KEY?.trim();
 
+    const body = (await req.json()) as GradeApiRequest;
+    language = body.language === "en" ? "en" : "zh";
+    const isEn = language === "en";
+
     if (!apiKey) {
       return NextResponse.json(
         {
-          error:
-            "未設定 Gemini API Key！請按右上角「設定」輸入你嘅 Gemini API Key，或者喺 Vercel Environment Variables 加入 GEMINI_API_KEY。未有 Key 都可以先撳「試玩範例」體驗效果！",
+          error: isEn
+            ? "No Gemini API Key configured yet! Click 'Set API Key' in the top-right corner, or add GEMINI_API_KEY in Vercel Environment Variables. You can also click 'Try Demo' first!"
+            : "未設定 Gemini API Key！請按右上角「設定」輸入你嘅 Gemini API Key，或者喺 Vercel Environment Variables 加入 GEMINI_API_KEY。未有 Key 都可以先撳「試玩範例」體驗效果！",
         },
         { status: 400 }
       );
     }
 
-    const body = (await req.json()) as GradeApiRequest;
-
     if (!Array.isArray(body.studentImages) || body.studentImages.length === 0) {
       return NextResponse.json(
-        { error: "請至少上載或影一張【學生作答】嘅相片，阿Sir先有卷改㗎！" },
+        {
+          error: isEn
+            ? "Please upload or snap at least 1 photo of the Student Writing Task so I have something to grade!"
+            : "請至少上載或影一張【學生作答】嘅相片，阿Sir先有卷改㗎！",
+        },
         { status: 400 }
       );
     }
@@ -63,7 +73,11 @@ export async function POST(req: NextRequest) {
 
     if (totalImages > 20) {
       return NextResponse.json(
-        { error: "一次最多上載 20 張相，請精選最關鍵嘅頁面再試！" },
+        {
+          error: isEn
+            ? "Maximum 20 photos per grading run — please select the most essential pages."
+            : "一次最多上載 20 張相，請精選最關鍵嘅頁面再試！",
+        },
         { status: 400 }
       );
     }
@@ -77,17 +91,25 @@ export async function POST(req: NextRequest) {
     const parts: Part[] = [];
 
     parts.push({
-      text: [
-        "以下係學生提交嘅 HKDSE English Paper 3 Integrated Skills 圖片資料，請仔細辨識所有手寫英文同印刷文字，嚴格按指示批改並以指定 JSON 格式回傳。",
-        body.taskNote?.trim()
-          ? `【額外備註／題目提示】：${body.taskNote.trim()}`
-          : "【額外備註】：無（請直接從圖片中判斷題目要求與文體格式）",
-        `圖片統計：學生作答 ${body.studentImages.length} 頁、Marking Scheme ${body.markingSchemeImages?.length ?? 0} 頁、Data File ${body.dataFileImages?.length ?? 0} 頁。`,
-      ].join("\n"),
+      text: isEn
+        ? [
+            "Below are the student's uploaded HKDSE English Paper 3 Integrated Skills pages. Carefully read all handwritten and printed text, grade strictly per the rubric, and return the structured JSON report in witty, savage, zero-profanity English.",
+            body.taskNote?.trim()
+              ? `[Extra Task Notes]: ${body.taskNote.trim()}`
+              : "[Extra Task Notes]: None (infer task requirements and text type from the images)",
+            `Page counts: Student Script ${body.studentImages.length} page(s), Marking Scheme ${body.markingSchemeImages?.length ?? 0} page(s), Data File ${body.dataFileImages?.length ?? 0} page(s).`,
+          ].join("\n")
+        : [
+            "以下係學生提交嘅 HKDSE English Paper 3 Integrated Skills 圖片資料，請仔細辨識所有手寫英文同印刷文字，嚴格按指示批改並以指定 JSON 格式回傳。",
+            body.taskNote?.trim()
+              ? `【額外備註／題目提示】：${body.taskNote.trim()}`
+              : "【額外備註】：無（請直接從圖片中判斷題目要求與文體格式）",
+            `圖片統計：學生作答 ${body.studentImages.length} 頁、Marking Scheme ${body.markingSchemeImages?.length ?? 0} 頁、Data File ${body.dataFileImages?.length ?? 0} 頁。`,
+          ].join("\n"),
     });
 
     body.studentImages.forEach((img, idx) => {
-      parts.push({ text: `--- 【學生作答 Student Writing Task - 第 ${idx + 1} 頁】 ---` });
+      parts.push({ text: `--- [Student Writing Task - Page ${idx + 1}] ---` });
       parts.push({
         inlineData: {
           data: img.base64,
@@ -97,7 +119,7 @@ export async function POST(req: NextRequest) {
     });
 
     (body.markingSchemeImages ?? []).forEach((img, idx) => {
-      parts.push({ text: `--- 【評分準則 Marking Scheme - 第 ${idx + 1} 頁】 ---` });
+      parts.push({ text: `--- [Marking Scheme - Page ${idx + 1}] ---` });
       parts.push({
         inlineData: {
           data: img.base64,
@@ -107,7 +129,7 @@ export async function POST(req: NextRequest) {
     });
 
     (body.dataFileImages ?? []).forEach((img, idx) => {
-      parts.push({ text: `--- 【資料檔案 Data File - 第 ${idx + 1} 頁】 ---` });
+      parts.push({ text: `--- [Data File - Page ${idx + 1}] ---` });
       parts.push({
         inlineData: {
           data: img.base64,
@@ -123,7 +145,7 @@ export async function POST(req: NextRequest) {
       model,
       contents: [{ role: "user", parts }],
       config: {
-        systemInstruction: buildGradingSystemPrompt(roastLevel),
+        systemInstruction: buildGradingSystemPrompt(roastLevel, language),
         responseMimeType: "application/json",
         responseSchema: GRADING_RESPONSE_SCHEMA,
       },
@@ -132,26 +154,36 @@ export async function POST(req: NextRequest) {
     const rawText = response.text;
     if (!rawText) {
       return NextResponse.json(
-        { error: "Gemini 冇回傳批改內容，可能圖片太模糊或者觸發安全過濾，請影清少少再試。" },
+        {
+          error: isEn
+            ? "Gemini returned an empty response — the photo may be too blurry. Please snap a clearer photo and try again."
+            : "Gemini 冇回傳批改內容，可能圖片太模糊或者觸發安全過濾，請影清少少再試。",
+        },
         { status: 502 }
       );
     }
 
-    const parsed = JSON.parse(rawText) as Omit<GradingReport, "roastLevel">;
+    const parsed = JSON.parse(rawText) as Omit<GradingReport, "roastLevel" | "language">;
     const report: GradingReport = {
       ...parsed,
       roastLevel,
+      language,
       isDemo: false,
     };
 
     return NextResponse.json({ report, modelUsed: model });
   } catch (err: unknown) {
     console.error("Grading API error:", err);
-    const message = err instanceof Error ? err.message : "批改過程發生未知錯誤";
+    const isEn = language === "en";
+    const message = err instanceof Error ? err.message : isEn ? "Unknown grading error" : "批改過程發生未知錯誤";
 
     if (message.includes("API_KEY_INVALID") || message.includes("401") || message.includes("403")) {
       return NextResponse.json(
-        { error: "Gemini API Key 無效或未啟用，請檢查設定入面嘅 API Key 係咪複製齊全。" },
+        {
+          error: isEn
+            ? "Invalid or unauthorized Gemini API Key — please double-check your key in Settings."
+            : "Gemini API Key 無效或未啟用，請檢查設定入面嘅 API Key 係咪複製齊全。",
+        },
         { status: 401 }
       );
     }
@@ -159,8 +191,9 @@ export async function POST(req: NextRequest) {
     if (message.includes("429") || message.includes("RESOURCE_EXHAUSTED")) {
       return NextResponse.json(
         {
-          error:
-            "呢個模型暫時超過免費額度上限，建議喺右上角「設定」轉用免費額度最高嘅 gemini-3.5-flash-lite，或者等一分鐘再試。",
+          error: isEn
+            ? "This model hit the free rate limit. Switch to gemini-3.5-flash-lite (highest free quota) in AI Settings, or retry in a minute."
+            : "呢個模型暫時超過免費額度上限，建議喺右上角「設定」轉用免費額度最高嘅 gemini-3.5-flash-lite，或者等一分鐘再試。",
         },
         { status: 429 }
       );
@@ -169,15 +202,16 @@ export async function POST(req: NextRequest) {
     if (message.includes("404") || message.toLowerCase().includes("not found") || message.toLowerCase().includes("deprecated")) {
       return NextResponse.json(
         {
-          error:
-            "所選模型已下架或唔存在，請喺右上角「設定」改選最新免費模型 gemini-4-hydrogen 或 gemini-3.5-flash-lite。",
+          error: isEn
+            ? "Selected model is unavailable or deprecated. Please pick gemini-4-hydrogen or gemini-3.5-flash-lite in AI Settings."
+            : "所選模型已下架或唔存在，請喺右上角「設定」改選最新免費模型 gemini-4-hydrogen 或 gemini-3.5-flash-lite。",
         },
         { status: 400 }
       );
     }
 
     return NextResponse.json(
-      { error: `批改失敗：${message}` },
+      { error: isEn ? `Grading failed: ${message}` : `批改失敗：${message}` },
       { status: 500 }
     );
   }

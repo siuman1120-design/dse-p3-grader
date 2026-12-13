@@ -1,10 +1,12 @@
 "use client";
 
 import { Flame } from "lucide-react";
-import type { RoastLevel } from "@/types/grading";
-import { ROAST_PROFILES } from "@/lib/prompt";
+import type { AppLanguage, RoastLevel } from "@/types/grading";
+import { getRoastProfile } from "@/lib/prompt";
+import { getUiCopy } from "@/lib/i18n";
 
 interface RoastLevelSelectorProps {
+  language: AppLanguage;
   value: RoastLevel;
   onChange: (level: RoastLevel) => void;
 }
@@ -15,8 +17,9 @@ const LEVELS: Array<{ id: RoastLevel; chilis: string }> = [
   { id: "spicy", chilis: "🌶️🌶️🌶️" },
 ];
 
-export function RoastLevelSelector({ value, onChange }: RoastLevelSelectorProps) {
-  const activeProfile = ROAST_PROFILES[value];
+export function RoastLevelSelector({ language, value, onChange }: RoastLevelSelectorProps) {
+  const t = getUiCopy(language);
+  const activeProfile = getRoastProfile(language, value);
 
   return (
     <section className="paper-card">
@@ -26,16 +29,16 @@ export function RoastLevelSelector({ value, onChange }: RoastLevelSelectorProps)
             <Flame size={15} />
           </span>
           <div>
-            <h3 className="card-title">阿Sir 毒舌辣度調節</h3>
-            <p className="card-subtitle">地道廣東話串爆錯處，嚴格保證全程零粗口</p>
+            <h3 className="card-title">{t.roastTitle}</h3>
+            <p className="card-subtitle">{t.roastSub}</p>
           </div>
         </div>
-        <span className="tag-pill tag-optional">零粗口保證</span>
+        <span className="tag-pill tag-optional">{t.roastZeroSwear}</span>
       </div>
 
-      <div className="roast-options" role="radiogroup" aria-label="毒舌辣度">
+      <div className="roast-options" role="radiogroup" aria-label={t.roastTitle}>
         {LEVELS.map(({ id, chilis }) => {
-          const profile = ROAST_PROFILES[id];
+          const profile = getRoastProfile(language, id);
           const isActive = value === id;
           return (
             <button
@@ -59,7 +62,7 @@ export function RoastLevelSelector({ value, onChange }: RoastLevelSelectorProps)
       </div>
 
       <div className="roast-quote-preview">
-        <strong>語氣示範：</strong>
+        <strong>{t.roastSamplePrefix}</strong>
         {activeProfile.sampleQuote}
       </div>
     </section>

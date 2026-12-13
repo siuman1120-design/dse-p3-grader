@@ -1,24 +1,30 @@
 export type RoastLevel = "mild" | "medium" | "spicy";
 
+export type AppLanguage = "zh" | "en";
+
 export type GeminiModelId = string;
 
 export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
 
 export const PRESET_GEMINI_MODELS: Array<{
   id: string;
-  label: string;
+  labelZh: string;
+  labelEn: string;
 }> = [
   {
     id: "gemini-4-hydrogen",
-    label: "Gemini 4 Hydrogen（最新免費推薦：識手寫同批改最強）",
+    labelZh: "Gemini 4 Hydrogen（最新免費推薦：識手寫同批改最強）",
+    labelEn: "Gemini 4 Hydrogen (Latest Free Pick: Best handwriting & grading)",
   },
   {
     id: "gemini-3.5-flash-lite",
-    label: "Gemini 3.5 Flash-Lite（免費額度最高、最快，啱全班密密改）",
+    labelZh: "Gemini 3.5 Flash-Lite（免費額度最高、最快，啱全班密密改）",
+    labelEn: "Gemini 3.5 Flash-Lite (Highest free quota & fastest for classes)",
   },
   {
     id: "gemini-3.8-flash",
-    label: "Gemini 3.8 Flash（免費高階推理，備用之選）",
+    labelZh: "Gemini 3.8 Flash（免費高階推理，備用之選）",
+    labelEn: "Gemini 3.8 Flash (Free-tier reasoning backup)",
   },
 ];
 
@@ -106,11 +112,13 @@ export interface GradingReport {
     bandFiveDoubleStarRewrite: string;
     whyItWorks: string;
   };
+  language?: AppLanguage;
   isDemo?: boolean;
 }
 
 export interface GradeApiRequest {
   roastLevel: RoastLevel;
+  language?: AppLanguage;
   model?: GeminiModelId;
   taskNote?: string;
   studentImages: Array<{ base64: string; mimeType: string }>;

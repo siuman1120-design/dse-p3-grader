@@ -15,13 +15,15 @@ import {
 } from "lucide-react";
 import {
   DEFAULT_GEMINI_MODEL,
+  type AppLanguage,
   type GeminiModelId,
   type GradingReport,
   type RoastLevel,
   type UploadedImage,
 } from "@/types/grading";
 import { stripDataUrlPrefix } from "@/lib/imageUtils";
-import { DEMO_REPORTS } from "@/lib/demoData";
+import { getDemoReport } from "@/lib/demoData";
+import { getUiCopy } from "@/lib/i18n";
 import { ImageUploadTray } from "@/components/ImageUploadTray";
 import { RoastLevelSelector } from "@/components/RoastLevelSelector";
 import { GradingReportView } from "@/components/GradingReportView";
@@ -29,9 +31,11 @@ import { SettingsModal } from "@/components/SettingsModal";
 
 const STORAGE_API_KEY = "red_pen_sir_gemini_key";
 const STORAGE_MODEL = "red_pen_sir_gemini_model";
+const STORAGE_LANG = "red_pen_sir_lang";
 const DEPRECATED_MODELS = new Set(["gemini-2.5-flash", "gemini-2.5-pro", "gemini-3.5-flash"]);
 
 export default function HomePage() {
+  const [language, setLanguage] = useState<AppLanguage>("zh");
   const [studentImages, setStudentImages] = useState<UploadedImage[]>([]);
   const [markingSchemeImages, setMarkingSchemeImages] = useState<UploadedImage[]>([]);
   const [dataFileImages, setDataFileImages] = useState<UploadedImage[]>([]);
@@ -47,14 +51,21 @@ export default function HomePage() {
   const [apiKey, setApiKey] = useState("");
   const [model, setModel] = useState<GeminiModelId>(DEFAULT_GEMINI_MODEL);
 
+  const t = getUiCopy(language);
+
   useEffect(() => {
     let cancelled = false;
 
     async function hydrateConfig() {
       let savedKey = "";
       let savedModel: GeminiModelId = "";
+      let savedLang: AppLanguage = "zh";
       try {
         savedKey = window.localStorage.getItem(STORAGE_API_KEY) || "";
+        const storedLang = window.localStorage.getItem(STORAGE_LANG);
+        if (storedLang === "en" || storedLang === "zh") {
+          savedLang = storedLang;
+        }
         const storedModel = window.localStorage.getItem(STORAGE_MODEL)?.trim() || "";
         if (storedModel && !DEPRECATED_MODELS.has(storedModel)) {
           savedModel = storedModel;
@@ -83,6 +94,7 @@ export default function HomePage() {
       }
 
       if (!cancelled) {
+        setLanguage(savedLang);
         setApiKey(savedKey);
         setModel(savedModel || serverDefaultModel);
         setHasServerApiKey(serverHasKey);
@@ -94,6 +106,18 @@ export default function HomePage() {
       cancelled = true;
     };
   }, []);
+
+  function handleLanguageSwitch(nextLang: AppLanguage) {
+    setLanguage(nextLang);
+    try {
+      window.localStorage.setItem(STORAGE_LANG, nextLang);
+    } catch {
+      // Ignore storage errors
+    }
+    if (report?.isDemo) {
+      setReport(getDemoReport(nextLang, roastLevel));
+    }
+  }
 
   function handleSaveSettings(nextKey: string, nextModel: GeminiModelId) {
     setApiKey(nextKey);
@@ -113,13 +137,13 @@ export default function HomePage() {
   function handleLoadDemo(level: RoastLevel = roastLevel) {
     setErrorMessage(null);
     setRoastLevel(level);
-    setReport(DEMO_REPORTS[level]);
+    setReport(getDemoReport(language, level));
   }
 
   function handleRoastChange(nextLevel: RoastLevel) {
     setRoastLevel(nextLevel);
     if (report?.isDemo) {
-      setReport(DEMO_REPORTS[nextLevel]);
+      setReport(getDemoReport(language, nextLevel));
     }
   }
 
@@ -134,7 +158,7 @@ export default function HomePage() {
 
   async function handleStartGrading() {
     if (studentImages.length === 0) {
-      setErrorMessage("請先影低或上載最少 1 張【學生作答】相片，阿Sir先可以開紅筆改卷㗎！");
+      setErrorMessage(t.missingStudentErr);
       return;
     }
 
@@ -154,6 +178,7 @@ export default function HomePage() {
         headers,
         body: JSON.stringify({
           roastLevel,
+          language,
           model,
           taskNote,
           studentImages: studentImages.map((img) => ({
@@ -173,12 +198,23 @@ export default function HomePage() {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "批改請求失敗，請稍後再試。");
+        throw new Error(
+          data.error ||
+            (language === "en"
+              ? "Grading request failed. Please try again."
+              : "批改請求失敗，請稍後再試。")
+        );
       }
 
       setReport(data.report as GradingReport);
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : "批改失敗，請檢查網絡或 API Key 設定。");
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : language === "en"
+            ? "Grading failed — check your connection or API Key settings."
+            : "批改失敗，請檢查網絡或 API Key 設定。"
+      );
     } finally {
       setIsGrading(false);
     }
@@ -193,30 +229,50 @@ export default function HomePage() {
         <div className="top-bar-inner">
           <div className="brand">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/icon-192.png" alt="紅筆阿Sir 標誌" className="brand-icon" />
+            <img src="/icon-192.png" alt={t.brandTitle} className="brand-icon" />
             <div className="brand-text">
-              <h1>紅筆阿Sir</h1>
-              <p>HKDSE Paper 3 Integrated Skills 毒舌批改助手</p>
+              <h1>{t.brandTitle}</h1>
+              <p>{t.brandSubtitle}</p>
             </div>
           </div>
 
           <div className="top-actions">
+            {/* 1-Click Cantonese / English Toggle */}
+            <div className="lang-toggle" role="group" aria-label="Language / 語言切換">
+              <button
+                type="button"
+                className={`lang-toggle-btn ${language === "zh" ? "lang-toggle-btn-active" : ""}`}
+                aria-pressed={language === "zh"}
+                onClick={() => handleLanguageSwitch("zh")}
+              >
+                廣東話
+              </button>
+              <button
+                type="button"
+                className={`lang-toggle-btn ${language === "en" ? "lang-toggle-btn-active" : ""}`}
+                aria-pressed={language === "en"}
+                onClick={() => handleLanguageSwitch("en")}
+              >
+                EN
+              </button>
+            </div>
+
             <button
               type="button"
               className="icon-btn icon-btn-accent"
               onClick={() => handleLoadDemo(roastLevel)}
             >
               <Sparkles size={15} />
-              <span>試玩範例</span>
+              <span>{t.demoBtn}</span>
             </button>
             <button
               type="button"
               className="icon-btn"
               onClick={() => setSettingsOpen(true)}
-              aria-label="開啟 Gemini 設定"
+              aria-label={t.settingsTitle}
             >
               <Settings size={15} />
-              <span>{hasServerApiKey || apiKey ? "AI 設定" : "設定 Key"}</span>
+              <span>{hasServerApiKey || apiKey ? t.settingsConfigured : t.settingsUnconfigured}</span>
             </button>
           </div>
         </div>
@@ -225,16 +281,14 @@ export default function HomePage() {
       <main className="page-shell">
         <section className="intro-strip">
           <div className="intro-copy">
-            <h2>影低份卷、Marking Scheme 同 Data File，30 秒紅筆串醒你</h2>
-            <p>
-              專攻 HKDSE 英文 Paper 3 Part B：逐點核對 Content Points、執走中式英文與照抄 (Lifting)、檢查 Format 同語氣，用地道廣東話風趣幽默串到你記得點改——全程零粗口。
-            </p>
+            <h2>{t.introTitle}</h2>
+            <p>{t.introDesc}</p>
           </div>
           <div className="intro-demo-group">
             {totalPhotoCount > 0 && (
               <button type="button" className="icon-btn" onClick={handleResetAll}>
                 <Trash2 size={14} />
-                <span>清空重來</span>
+                <span>{t.resetBtn}</span>
               </button>
             )}
           </div>
@@ -244,9 +298,10 @@ export default function HomePage() {
           {/* Left Column: Photo Uploads & Roast Controls */}
           <div className="left-column">
             <ImageUploadTray
+              language={language}
               stepNumber="1"
-              title="學生作答 (Writing Task)"
-              subtitle="影低你寫嘅手寫或打字文章（可影多頁，自動壓縮）"
+              title={t.step1Title}
+              subtitle={t.step1Sub}
               required
               images={studentImages}
               onAddImages={(imgs) => setStudentImages((prev) => [...prev, ...imgs])}
@@ -256,9 +311,10 @@ export default function HomePage() {
             />
 
             <ImageUploadTray
+              language={language}
               stepNumber="2"
-              title="評分準則 (Marking Scheme)"
-              subtitle="影低官方或老師派嘅 Content Points / 評分表，核分最準"
+              title={t.step2Title}
+              subtitle={t.step2Sub}
               images={markingSchemeImages}
               onAddImages={(imgs) => setMarkingSchemeImages((prev) => [...prev, ...imgs])}
               onRemoveImage={(id) =>
@@ -267,9 +323,10 @@ export default function HomePage() {
             />
 
             <ImageUploadTray
+              language={language}
               stepNumber="3"
-              title="資料檔案 (Data File)"
-              subtitle="影低電郵、備忘錄、表格或錄音筆記，捉實漏點同照抄"
+              title={t.step3Title}
+              subtitle={t.step3Sub}
               images={dataFileImages}
               onAddImages={(imgs) => setDataFileImages((prev) => [...prev, ...imgs])}
               onRemoveImage={(id) =>
@@ -282,21 +339,25 @@ export default function HomePage() {
                 <div className="card-title-group">
                   <span className="step-badge">4</span>
                   <div>
-                    <h3 className="card-title">題目補充備註（選填）</h3>
-                    <p className="card-subtitle">例如：Part B2 Task 9 寫 Formal Email 俾校長，限 200 字</p>
+                    <h3 className="card-title">{t.step4Title}</h3>
+                    <p className="card-subtitle">{t.step4Sub}</p>
                   </div>
                 </div>
               </div>
               <textarea
                 id="task-note-input"
                 className="note-input"
-                placeholder="可留空。如有特別要求（例如文體、指定對象或特別改動），寫喺度阿Sir會跟足改..."
+                placeholder={t.step4Placeholder}
                 value={taskNote}
                 onChange={(e) => setTaskNote(e.target.value)}
               />
             </section>
 
-            <RoastLevelSelector value={roastLevel} onChange={handleRoastChange} />
+            <RoastLevelSelector
+              language={language}
+              value={roastLevel}
+              onChange={handleRoastChange}
+            />
 
             {errorMessage && (
               <div className="error-banner" role="alert">
@@ -315,15 +376,12 @@ export default function HomePage() {
               {isGrading ? (
                 <>
                   <Loader2 size={19} className="loading-spinner" />
-                  <span>阿Sir 拎緊紅筆逐隻字核對中...</span>
+                  <span>{t.gradeBtnLoading}</span>
                 </>
               ) : (
                 <>
                   <PenLine size={19} />
-                  <span>
-                    開始毒舌紅筆批改
-                    {totalPhotoCount > 0 ? `（共 ${totalPhotoCount} 頁相）` : ""}
-                  </span>
+                  <span>{t.gradeBtnIdle(totalPhotoCount)}</span>
                 </>
               )}
             </button>
@@ -336,40 +394,43 @@ export default function HomePage() {
                 <div className="empty-stamp">
                   <Loader2 size={32} className="loading-spinner" />
                 </div>
-                <h3>阿Sir 飲緊齋啡改緊你份卷...</h3>
-                <p>
-                  正在用 Gemini 視覺模型讀取你嘅手寫英文、核對 Marking Scheme 重點同 Data File 陷阱，通常需要 10–25 秒，唔好閂網頁呀！
-                </p>
+                <h3>{t.loadingTitle}</h3>
+                <p>{t.loadingDesc}</p>
               </section>
             ) : report ? (
-              <GradingReportView report={report} onDemoSwitchRoast={handleRoastChange} />
+              <GradingReportView
+                language={language}
+                report={report}
+                onDemoSwitchRoast={handleRoastChange}
+              />
             ) : (
               <section className="empty-report-card">
                 <div className="empty-stamp">
                   <Stamp size={32} />
                 </div>
-                <h3>交卷上嚟，等阿Sir幫你開紅筆！</h3>
-                <p>
-                  左邊影低你嘅 Paper 3 作文、Marking Scheme 同 Data File，揀好辣度就即刻出完整批改報告。未影相都可以先撳下面試睇真實 DSE 範例。
-                </p>
+                <h3>{t.emptyTitle}</h3>
+                <p>{t.emptyDesc}</p>
 
                 <div className="checklist-mini">
                   <div className="checklist-mini-item">
                     <FileCheck2 size={17} color="var(--red-pen)" />
                     <span>
-                      <strong>Task Completion：</strong>逐點核對 Marking Scheme，捉實漏寫同計錯數陷阱
+                      <strong>{t.emptyCheck1Lead}</strong>
+                      {t.emptyCheck1Body}
                     </span>
                   </div>
                   <div className="checklist-mini-item">
                     <Languages size={17} color="var(--red-pen)" />
                     <span>
-                      <strong>Language：</strong>原文畫紅線改中式英文，捉出 wholesale lifting 照抄
+                      <strong>{t.emptyCheck2Lead}</strong>
+                      {t.emptyCheck2Body}
                     </span>
                   </div>
                   <div className="checklist-mini-item">
                     <BookOpenCheck size={17} color="var(--red-pen)" />
                     <span>
-                      <strong>Appropriacy & Coherence：</strong>核對 Proposal / Email / Letter 格式同語氣
+                      <strong>{t.emptyCheck3Lead}</strong>
+                      {t.emptyCheck3Body}
                     </span>
                   </div>
                 </div>
@@ -381,7 +442,7 @@ export default function HomePage() {
                   onClick={() => handleLoadDemo(roastLevel)}
                 >
                   <Sparkles size={16} />
-                  <span>即刻試玩真實 DSE Paper 3 批改範例</span>
+                  <span>{t.emptyDemoCta}</span>
                 </button>
               </section>
             )}
@@ -391,6 +452,7 @@ export default function HomePage() {
 
       {settingsOpen && (
         <SettingsModal
+          language={language}
           open={settingsOpen}
           onClose={() => setSettingsOpen(false)}
           hasServerApiKey={hasServerApiKey}

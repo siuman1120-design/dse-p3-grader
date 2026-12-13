@@ -1,4 +1,403 @@
-import type { GradingReport, RoastLevel } from "@/types/grading";
+import type { AppLanguage, GradingReport, RoastLevel } from "@/types/grading";
+
+const SHARED_POINTS_EN = [
+  {
+    point: "Event theme & dates (Green Futures Week, 14–18 April)",
+    status: "hit" as const,
+    dataFileRef: "Data File p.3 Principal's Memo",
+    howToFix: "Solid bankable mark — keep it, and bonus points if you mention it's organized by the Student Eco-Committee.",
+  },
+  {
+    point: "Zero-disposable lunchbox reward scheme + free reusable box criteria",
+    status: "partial" as const,
+    dataFileRef: "Data File p.5 Canteen Meeting Minutes",
+    howToFix: "Add both missing conditions: 'collect 5 eco-stamps for a drink voucher' AND 'free bamboo lunchbox for the first 200 registrants only'.",
+  },
+  {
+    point: "Net available budget HK$7,300 (HK$8,500 cap minus last year's HK$1,200 deficit)",
+    status: "wrong" as const,
+    dataFileRef: "Data File p.6 Finance Email + Audio Notes",
+    howToFix: "Never copy the first dollar sign you see! Write: 'After deducting last year's deficit of HK$1,200, the remaining budget available is HK$7,300.'",
+  },
+  {
+    point: "Relocate opening talk to Covered Playground due to School Hall renovation + wet-weather backup",
+    status: "missed" as const,
+    dataFileRef: "Data File p.7 Urgent School Office Notice",
+    howToFix: "Add: 'Due to ongoing renovation work in the School Hall, the opening talk will be relocated to the Covered Playground, with Classrooms 301–303 reserved as a wet-weather contingency.'",
+  },
+  {
+    point: "Invite community eco-group GreenStep HK to host a clothing upcycling workshop",
+    status: "hit" as const,
+    dataFileRef: "Data File p.4 Activity Brainstorm Sheet",
+    howToFix: "Spot on! Paraphrasing 'upcycling workshop' in your own words will also boost your Language score.",
+  },
+  {
+    point: "Ask class teachers to submit participant headcounts via School Intranet by 28 March",
+    status: "missed" as const,
+    dataFileRef: "Data File p.3 Principal's Memo Footnote",
+    howToFix: "Always read the fine print at the bottom! Add the 28 March deadline and the School Intranet submission channel.",
+  },
+];
+
+export const DEMO_REPORTS_EN: Record<RoastLevel, GradingReport> = {
+  mild: {
+    isDemo: true,
+    language: "en",
+    roastLevel: "mild",
+    meta: {
+      taskTitle: "Part B2 Task 8: Proposal for School Green Futures Week",
+      partTrack: "Part B2",
+      detectedTextType: "Formal Proposal",
+      targetAudience: "Principal & School Executive Committee",
+      estimatedDseLevel: "Level 3 (almost knocking on Level 4's door)",
+      wordCountEstimate: 218,
+      handwritingRoast: "Mostly neat and readable, though the last two lines tilted upward like the Peak Tram—save a little energy for the finale!",
+    },
+    roastHeadline: "This proposal is giving plain boiled water—polite, neat, and mysteriously missing the Data File flavor.",
+    overallVerdict:
+      "Bestie, your tone is super respectful and your layout looks tidy, but it feels like you read the Data File on 1% battery. You walked straight into the finance deficit math trap and ghosted both the Hall renovation notice and the 28 March deadline. Your English foundation is actually solid—just swap out a few Chinglish classics and drop that accidental 'Yours sincerely' at the end, and you're cruising into Level 4–5 territory!",
+    topPriorityFix:
+      "Before writing next time, star every number, venue change, and footnote in the Data File and tick them off as you write—and remember: Proposals NEVER end with 'Yours sincerely'!",
+    totalScore: 11,
+    totalMax: 18,
+    scores: {
+      taskCompletion: {
+        score: 5,
+        max: 9,
+        summaryRoast:
+          "5 out of 9 is like ordering dim sum and accidentally leaving out the har gow and siu mai—technically a meal, but you left the best marks on the table.",
+        points: [
+          {
+            ...SHARED_POINTS_EN[0],
+            comment: "Nailed the event name and dates right out of the gate. Clean start!",
+          },
+          {
+            ...SHARED_POINTS_EN[1],
+            comment: "You mentioned free lunchboxes, but skipped the 5-stamp drink voucher and the 'first 200 students' cap—leaving us on a cliffhanger.",
+          },
+          {
+            ...SHARED_POINTS_EN[2],
+            comment: "You spotted HK$8,500 and ran with it, politely ignoring the HK$1,200 deficit underneath. Thank goodness you aren't doing the school's taxes.",
+          },
+          {
+            ...SHARED_POINTS_EN[3],
+            comment: "The School Hall is under renovation, friend—inviting the whole school there means everyone's getting free drywall dust with their eco-talk.",
+          },
+          {
+            ...SHARED_POINTS_EN[4],
+            comment: "Got GreenStep HK and the workshop theme right—easy mark pocketed.",
+          },
+          {
+            ...SHARED_POINTS_EN[5],
+            comment: "You scrolled past the footnote on p.3 like it was Apple Terms & Conditions. HKEAA loves hiding marks right at the bottom!",
+          },
+        ],
+      },
+      language: {
+        score: 3,
+        max: 5,
+        summaryRoast:
+          "Totally understandable without a decoder ring, which keeps you safe at 3/5—just trim the Data File copy-pasting and a couple of classic HK English slips.",
+        liftingAlert:
+          "Paragraph 2 lifts two phrases almost word-for-word ('promote environmental awareness among students through interactive workshops'). Switch up the verbs and sentence structure so HKEAA doesn't cap your mark!",
+        corrections: [
+          {
+            original: "I very suggest that our school can hold this meaningful event.",
+            revised: "I strongly recommend that our school host this meaningful event.",
+            category: "Chinglish + Collocation",
+            roastExplanation:
+              "'Very suggest' is a direct Cantonese-to-English cameo. Use 'strongly recommend' followed by the bare infinitive ('host') and you instantly sound Band 5.",
+          },
+          {
+            original: "Because the budget is $8,500, so we have enough money to buy gifts.",
+            revised: "With an available budget of HK$7,300, we can afford the eco-friendly incentives.",
+            category: "Double Conjunction (Because...so)",
+            roastExplanation:
+              "'Because' and 'so' have a restraining order in English—never put them in the same sentence. Pick one, or open smoothly with 'With an available budget of...'.",
+          },
+          {
+            original: "Students will interest in joining the upcycling clothes activity.",
+            revised: "Students will be keen to participate in the clothing upcycling workshop.",
+            category: "Part of Speech Slip",
+            roastExplanation:
+              "'Interest' needs to be the adjective 'interested' (plus 'be'). Want extra polish? Upgrade to 'will be keen to participate in'.",
+          },
+        ],
+      },
+      coherence: {
+        score: 2,
+        max: 2,
+        summaryRoast:
+          "Crisp paragraphing and clear subheadings—honestly a joy to scan. Full 2/2 marks, no notes!",
+        tips: [
+          "Keep leading every section with a punchy topic sentence before unpacking Data File details.",
+          "Try smooth transitions like 'In terms of logistics,' or 'Regarding budgetary constraints,' to link sections effortlessly.",
+        ],
+      },
+      appropriacy: {
+        score: 1,
+        max: 2,
+        summaryRoast:
+          "Lovely formal tone, except you opened like a Proposal and signed off with 'Yours sincerely'—a surprise fusion genre HKEAA didn't order.",
+        detectedFormat: "Proposal × Formal Letter Mashup",
+        expectedFormat: "Formal Proposal (Title + Subheadings + Conclusion, NO letter sign-off)",
+        toneCheck: "Polite and suitably formal, just a tiny letter-writing slip at the end",
+        formatChecklist: [
+          { item: "Clear Proposal Title", passed: true, note: "Great title ('Proposal on Green Futures Week')—sets the right stage." },
+          { item: "Section Subheadings", passed: true, note: "Background, Activities, and Budget headings make it super scannable." },
+          { item: "No Letter Salutation / Sign-off", passed: false, note: "Drop 'Yours sincerely'—once your Conclusion finishes, put the pen down!" },
+          { item: "Formal Objective Register", passed: true, note: "Zero contractions or slang—very professional." },
+        ],
+      },
+    },
+    upgradedSample: {
+      weakOriginal:
+        "I very suggest that our school can hold the opening talk in the hall. Because the budget is $8,500, so we have enough money to give students free lunch boxes and let them interest in green life.",
+      bandFiveDoubleStarRewrite:
+        "Given the ongoing renovation of the School Hall, it is proposed that the opening talk be relocated to the Covered Playground, with Classrooms 301–303 designated as a wet-weather backup. After deducting last year's HK$1,200 deficit, the remaining budget of HK$7,300 will fund reusable bamboo lunchboxes for the first 200 registrants and stamp-card incentives to foster sustainable habits.",
+      whyItWorks:
+        "Three effortless level-ups: (1) 'Given the ongoing renovation...' dodges 'Because...so' while scoring the venue-change point; (2) 'it is proposed that ... be relocated' brings authentic Formal Proposal polish; (3) the math is accurate and every Data File idea is cleanly paraphrased!",
+    },
+  },
+  medium: {
+    isDemo: true,
+    language: "en",
+    roastLevel: "medium",
+    meta: {
+      taskTitle: "Part B2 Task 8: Proposal for School Green Futures Week",
+      partTrack: "Part B2",
+      detectedTextType: "Formal Proposal (with a surprise Formal Letter plot twist at the end)",
+      targetAudience: "Principal & School Executive Committee",
+      estimatedDseLevel: "Level 3 (living dangerously close to the edge)",
+      wordCountEstimate: 218,
+      handwritingRoast: "Started strong, then the final three lines entered 'ER doctor writing a prescription' mode—we can all tell the invigilator yelled '2 minutes left'.",
+    },
+    roastHeadline: "You stepped on every single HKEAA trap AND invented a hybrid Proposal-Letter—are you taking the exam or stress-testing the marker?",
+    overallVerdict:
+      "My friend, this script is a museum exhibit of classic HKDSE Paper 3 traps! The Finance email literally spelled out the HK$1,200 deficit deduction and you still wrote HK$8,500 with full confidence. You also booked the whole school into a School Hall that's actively under renovation—is 'breathing concrete dust' part of Green Week? Throw in the eternal Chinglish duo ('I very suggest' + 'Because...so') and a random 'Yours sincerely' slapped onto a Proposal, and you've donated 7 easy marks to HKEAA. Good news: your structure is actually super clean, so fix the Data File audit + grammar and you'll shoot straight up to Level 4–5!",
+    topPriorityFix:
+      "Kill three habits today: (1) read EVERY footnote, urgent notice, and subtraction trap in the Data File; (2) ban 'Because...so' and 'very + verb' from your vocabulary forever; (3) memorize Proposal format—Title + Subheadings, ZERO 'Yours sincerely'!",
+    totalScore: 11,
+    totalMax: 18,
+    scores: {
+      taskCompletion: {
+        score: 5,
+        max: 9,
+        summaryRoast:
+          "5 out of 9—you found every single trap in the Data File and stepped directly onto each one with 100% precision.",
+        points: [
+          {
+            ...SHARED_POINTS_EN[0],
+            comment: "At least the event name and dates survived intact—credit where it's due.",
+          },
+          {
+            ...SHARED_POINTS_EN[1],
+            comment: "You promised free lunchboxes to everyone and forgot the 'first 200 students' cap and stamp-card drink voucher. Are you paying out of pocket when 1,000 kids line up?",
+          },
+          {
+            ...SHARED_POINTS_EN[2],
+            comment: "The email literally said subtract the HK$1,200 deficit, yet you boldly wrote HK$8,500. Did your calculator take the day off? Easy mark gone!",
+          },
+          {
+            ...SHARED_POINTS_EN[3],
+            comment: "Urgent notice: the School Hall is CLOSED for renovation. Booking an assembly there turns Green Week into 'Hard-Hat Safety Week'. Completely missed!",
+          },
+          {
+            ...SHARED_POINTS_EN[4],
+            comment: "Successfully locked in GreenStep HK and the upcycling workshop—nice save.",
+          },
+          {
+            ...SHARED_POINTS_EN[5],
+            comment: "You ghosted the 28 March deadline at the bottom of p.3 like an unread group chat. No deadline = teachers submitting forms next decade.",
+          },
+        ],
+      },
+      language: {
+        score: 3,
+        max: 5,
+        summaryRoast:
+          "Reads like internal Google Translate mixed with a few copy-pasted Data File sentences. 3/5 is honestly the 'your paragraphs were neat' courtesy rate.",
+        liftingAlert:
+          "Ctrl+C / Ctrl+V Alert! Paragraph 2 lifts a whole phrase straight out of the Data File ('promote environmental awareness among students through interactive workshops'). HKEAA caps wholesale lifting—paraphrase or stay stuck at 3/5!",
+        corrections: [
+          {
+            original: "I very suggest that our school can hold this meaningful event.",
+            revised: "I strongly recommend that our school host this meaningful event.",
+            category: "Hall-of-Fame Chinglish",
+            roastExplanation:
+              "What in the Hong Kong English is 'very suggest'? You can't slap 'very' in front of a verb! Switch to 'strongly recommend' + bare infinitive ('host') and drop the clunky 'can'.",
+          },
+          {
+            original: "Because the budget is $8,500, so we have enough money to buy gifts.",
+            revised: "With an available budget of HK$7,300, we can afford the eco-friendly incentives.",
+            category: "Because...so Jump Scare",
+            roastExplanation:
+              "We've been banning 'Because...so' since Form 1 and it STILL made a cameo in S6! Kill one of them, or flex with 'With an available budget of...'.",
+          },
+          {
+            original: "Students will interest in joining the upcycling clothes activity.",
+            revised: "Students will be keen to participate in the clothing upcycling workshop.",
+            category: "Grammar Wipeout",
+            roastExplanation:
+              "'Interest' is a verb here—you can't just glue 'in' after it. Say 'will be interested in', or upgrade to 'will be keen to participate in' for instant 5* energy.",
+          },
+        ],
+      },
+      coherence: {
+        score: 2,
+        max: 2,
+        summaryRoast:
+          "The one section that kept my blood pressure normal: clean subheadings, logical grouping, zero detective work required. Full 2/2 marks!",
+        tips: [
+          "Keep using clear subheadings + one focused idea per paragraph—it's your Paper 3 cheat code.",
+          "Bundle venue relocation + wet-weather contingency in the same Logistics section instead of scattering them.",
+        ],
+      },
+      appropriacy: {
+        score: 1,
+        max: 2,
+        summaryRoast:
+          "Started as a crisp Formal Proposal, then randomly dropped 'Yours sincerely' at the bottom like you forgot what text type you were writing halfway through. 1/2—consider that tuition.",
+        detectedFormat: "Identity-Crisis Mashup (Proposal + Formal Letter sign-off)",
+        expectedFormat: "Formal Proposal",
+        toneCheck: "Respectful enough, just tripped into letter-writing mode at the finish line",
+        formatChecklist: [
+          { item: "Formal Proposal Title", passed: true, note: "Clean, clear, looks the part." },
+          { item: "Logical Subheadings", passed: true, note: "Markers can scan your structure in two seconds." },
+          { item: "Zero Letter Sign-offs", passed: false, note: "Signing 'Yours sincerely' on a Proposal is an instant mark killer. Stop right after Conclusion!" },
+          { item: "Formal Register", passed: true, note: "No 'gonna / wanna / thx' WhatsApp energy—saved your baseline." },
+        ],
+      },
+    },
+    upgradedSample: {
+      weakOriginal:
+        "I very suggest that our school can hold the opening talk in the hall. Because the budget is $8,500, so we have enough money to give students free lunch boxes and let them interest in green life.",
+      bandFiveDoubleStarRewrite:
+        "Given the ongoing renovation of the School Hall, it is proposed that the opening talk be relocated to the Covered Playground, with Classrooms 301–303 designated as a wet-weather backup. After deducting last year's HK$1,200 deficit, the remaining budget of HK$7,300 will fund reusable bamboo lunchboxes for the first 200 registrants and stamp-card incentives to foster sustainable habits.",
+      whyItWorks:
+        "Watch how a 5** script operates: (1) 'Given the ongoing renovation...' deletes 'Because...so' AND bags the venue-change mark; (2) 'it is proposed that ... be relocated' is peak Formal Proposal syntax; (3) the net HK$7,300 math is right and every phrase is freshly paraphrased ('reusable bamboo lunchboxes', 'foster sustainable habits')!",
+    },
+  },
+  spicy: {
+    isDemo: true,
+    language: "en",
+    roastLevel: "spicy",
+    meta: {
+      taskTitle: "Part B2 Task 8: Proposal for School Green Futures Week",
+      partTrack: "Part B2",
+      detectedTextType: "Transformer Text Type (Proposal on top, Formal Letter from the waist down)",
+      targetAudience: "Principal & School Executive Committee (currently calling an emergency meeting)",
+      estimatedDseLevel: "Level 3 (held off a cliff solely by your subheadings)",
+      wordCountEstimate: 218,
+      handwritingRoast: "Paragraphs 1–2 are human English; the final three lines evolved into Morse code meets an EKG monitor—my reading glasses nearly filed for early retirement!",
+    },
+    roastHeadline: "I drank three iced Americanos to survive 2AM marking, and sentence one woke me up faster than jumping into Victoria Harbour!",
+    overallVerdict:
+      "At 2:00 AM, I have to applaud your elite, surgical ability to fall for 100% of the traps HKEAA planted. Three sneaky twists sat in the Data File and you ghosted every single one as if you and the Data File exist in separate parallel universes! Then 'I very suggest' and 'Because...so' walked onto the page holding hands like two ancient Hong Kong exam legends, right before you signed a Formal Proposal with 'Yours sincerely'—were you proposing Green Week or resigning from school? Credit where it's due though: your paragraph structure is genuinely sharp. Actually read the Data File fine print and detox the Chinglish, and jumping from Level 3 to Level 5 is 100% within reach!",
+    topPriorityFix:
+      "Emergency 3-step CPR before your next mock: (1) highlight EVERY number, date, bracket, and urgent notice in the Data File and do the math BEFORE writing; (2) tattoo 'NO Because...so / NO very suggest' on your brain; (3) sticky-note on your desk: Proposals NEVER end with 'Yours sincerely'!",
+    totalScore: 11,
+    totalMax: 18,
+    scores: {
+      taskCompletion: {
+        score: 5,
+        max: 9,
+        summaryRoast:
+          "5 out of 9 is like paying full price for a hotel buffet, eating two bread rolls, and walking out—a whole table of lobster (Data File marks) sat right in front of you untouched!",
+        points: [
+          {
+            ...SHARED_POINTS_EN[0],
+            comment: "Event title and dates are accurate—thank you for confirming you did, in fact, open page 1 of the Data File.",
+          },
+          {
+            ...SHARED_POINTS_EN[1],
+            comment: "You wrote 'free lunchboxes' and forgot 'first 200 registrants' AND the stamp-card voucher. When 1,200 students, janitors, and parents queue up for free boxes, what's the exit plan?",
+          },
+          {
+            ...SHARED_POINTS_EN[2],
+            comment: "The Finance email screamed 'deduct the HK$1,200 deficit', yet you proudly wrote HK$8,500 available! Did your brain leave mental arithmetic on Mars? That mark evaporated instantly.",
+          },
+          {
+            ...SHARED_POINTS_EN[3],
+            comment: "The Urgent Notice literally said the School Hall is sealed for renovation, and you STILL invited the whole school inside—was 'Live Jackhammer Appreciation' a secret eco-activity?",
+          },
+          {
+            ...SHARED_POINTS_EN[4],
+            comment: "GreenStep HK + clothing upcycling workshop landed cleanly—one of the rare zero-turbulence moments on this flight.",
+          },
+          {
+            ...SHARED_POINTS_EN[5],
+            comment: "You completely ignored the 'submit headcount by 28 March' footnote. Are class teachers supposed to hand in numbers after global warming is solved?",
+          },
+        ],
+      },
+      language: {
+        score: 3,
+        max: 5,
+        summaryRoast:
+          "Your grammar rode an Ocean Park roller coaster—steep climbs, sudden drops—plus straight-up Data File copy-pasting. 3/5 means the marker was feeling remarkably charitable today.",
+        liftingAlert:
+          "Siren blaring! Paragraph 2 practically photocopied sentences straight from the Data File (wholesale lifting). HKEAA doesn't award Band 4–5 Language for elite copy-paste skills—rephrase in your own words!",
+        corrections: [
+          {
+            original: "I very suggest that our school can hold this meaningful event.",
+            revised: "I strongly recommend that our school host this meaningful event.",
+            category: "Nuclear-Grade Chinglish",
+            roastExplanation:
+              "The moment 'I very suggest' hit the page, Shakespeare sat straight up in London! Modify 'recommend' with 'strongly', follow 'that' with the bare infinitive 'host', and watch it turn 100x cleaner.",
+          },
+          {
+            original: "Because the budget is $8,500, so we have enough money to buy gifts.",
+            revised: "With an available budget of HK$7,300, we can afford the eco-friendly incentives.",
+            category: "Because...so Eternal Curse",
+            roastExplanation:
+              "DSE is around the corner and 'Because' and 'so' are STILL holding hands in your sentence—my heart rate just hit 130! Swap in 'With an available budget of...' and watch the upgrade happen.",
+          },
+          {
+            original: "Students will interest in joining the upcycling clothes activity.",
+            revised: "Students will be keen to participate in the clothing upcycling workshop.",
+            category: "Part-of-Speech Pileup",
+            roastExplanation:
+              "Treating the verb 'interest' like an adjective while forgetting 'be' caused a multi-car grammar pileup. Use 'will be keen to participate in'—accurate AND Band 5* sleek.",
+          },
+        ],
+      },
+      coherence: {
+        score: 2,
+        max: 2,
+        summaryRoast:
+          "The single miracle that brought tears of joy to my eyes: you actually used clean subheadings and logical paragraphs! Full 2/2—never lose this superpower.",
+        tips: [
+          "Keep your golden formula: one crisp subheading + one laser-focused paragraph per theme—it already beats half the territory.",
+          "Level up transitions with phrases like 'To address the venue constraints,' and 'In light of the revised budget,' so paragraphs snap together like Swiss watch gears.",
+        ],
+      },
+      appropriacy: {
+        score: 1,
+        max: 2,
+        summaryRoast:
+          "Slapping 'Yours sincerely' onto a Formal Proposal is like showing up to a job interview in a tailored tuxedo and beach flip-flops—everything looked executive until the very last second!",
+        detectedFormat: "Tuxedo + Flip-Flops (Proposal with an accidental Formal Letter sign-off)",
+        expectedFormat: "Formal Proposal",
+        toneCheck: "Polite enough not to make the Principal flip a table, just blew the ending format",
+        formatChecklist: [
+          { item: "Formal Proposal Title", passed: true, note: "So sharp you briefly fooled me into expecting a 5**." },
+          { item: "Organized Subheadings", passed: true, note: "Clean, tidy, easy on tired marker eyes." },
+          { item: "Strict Proposal Ending (No Sign-off)", passed: false, note: "A Proposal is a document, NOT a letter! Writing 'Yours sincerely' instantly sliced 2/2 down to 1/2." },
+          { item: "Formal Academic Register", passed: true, note: "At least you resisted typing 'pls' or 'super awesome'—dignity preserved." },
+        ],
+      },
+    },
+    upgradedSample: {
+      weakOriginal:
+        "I very suggest that our school can hold the opening talk in the hall. Because the budget is $8,500, so we have enough money to give students free lunch boxes and let them interest in green life.",
+      bandFiveDoubleStarRewrite:
+        "Given the ongoing renovation of the School Hall, it is proposed that the opening talk be relocated to the Covered Playground, with Classrooms 301–303 designated as a wet-weather backup. After deducting last year's HK$1,200 deficit, the remaining budget of HK$7,300 will fund reusable bamboo lunchboxes for the first 200 registrants and stamp-card incentives to foster sustainable habits.",
+      whyItWorks:
+        "Band 5** isn't black magic—it's three clean moves: (1) open with 'Given...' to handle the venue twist AND vaporize 'Because...so'; (2) deploy 'it is proposed that ... be relocated' for unmistakable Formal Proposal authority; (3) nail the HK$7,300 net math and paraphrase everything ('designated', 'foster sustainable habits'). Practice three papers like this and I'll have nothing left to roast!",
+    },
+  },
+};
 
 const SHARED_POINTS_BASE = [
   {
@@ -42,6 +441,7 @@ const SHARED_POINTS_BASE = [
 export const DEMO_REPORTS: Record<RoastLevel, GradingReport> = {
   mild: {
     isDemo: true,
+    language: "zh",
     roastLevel: "mild",
     meta: {
       taskTitle: "Part B2 Task 8: Proposal for School Green Futures Week",
@@ -160,6 +560,7 @@ export const DEMO_REPORTS: Record<RoastLevel, GradingReport> = {
   },
   medium: {
     isDemo: true,
+    language: "zh",
     roastLevel: "medium",
     meta: {
       taskTitle: "Part B2 Task 8: Proposal for School Green Futures Week",
@@ -278,6 +679,7 @@ export const DEMO_REPORTS: Record<RoastLevel, GradingReport> = {
   },
   spicy: {
     isDemo: true,
+    language: "zh",
     roastLevel: "spicy",
     meta: {
       taskTitle: "Part B2 Task 8: Proposal for School Green Futures Week",
@@ -395,3 +797,7 @@ export const DEMO_REPORTS: Record<RoastLevel, GradingReport> = {
     },
   },
 };
+
+export function getDemoReport(language: AppLanguage, roastLevel: RoastLevel): GradingReport {
+  return language === "en" ? DEMO_REPORTS_EN[roastLevel] : DEMO_REPORTS[roastLevel];
+}

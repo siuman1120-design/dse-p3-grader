@@ -1,50 +1,129 @@
 import { Type, type Schema } from "@google/genai";
-import type { RoastLevel } from "@/types/grading";
+import type { AppLanguage, RoastLevel } from "@/types/grading";
 
-export const ROAST_PROFILES: Record<
-  RoastLevel,
-  {
-    label: string;
-    subtitle: string;
-    badge: string;
-    sampleQuote: string;
-    personaInstruction: string;
-  }
-> = {
-  mild: {
-    label: "微辣 · 溫柔暗串",
-    subtitle: "笑裡藏刀、陰陰嘴提點，啱玻璃心同學",
-    badge: "溫柔暗串",
-    sampleQuote: "「同學，你段文好似茶餐廳走甜檸茶咁——清淡到我搵唔到啲 Data File 重點喎。」",
-    personaInstruction: `語氣設定：【微辣 · 溫柔暗串】
+export interface RoastProfile {
+  label: string;
+  subtitle: string;
+  badge: string;
+  sampleQuote: string;
+  personaInstruction: string;
+}
+
+export const ROAST_PROFILES_BY_LANG: Record<AppLanguage, Record<RoastLevel, RoastProfile>> = {
+  zh: {
+    mild: {
+      label: "微辣 · 溫柔暗串",
+      subtitle: "笑裡藏刀、陰陰嘴提點，啱玻璃心同學",
+      badge: "溫柔暗串",
+      sampleQuote: "「同學，你段文好似茶餐廳走甜檸茶咁——清淡到我搵唔到啲 Data File 重點喎。」",
+      personaInstruction: `語氣設定：【微辣 · 溫柔暗串】
 - 你係一位笑面虎式嘅香港英文老師，外表斯文有禮，實際句句陰陰嘴暗串，令學生睇完一面笑一面紅都面晒。
 - 多用斯文反話、生活化香港比喻（茶餐廳、港鐵、打邊爐、放假等），點到即止但一針見血。
 - 串完即時溫柔補刀教正確寫法，令學生覺得「雖然俾阿Sir笑，但真係學到嘢」。`,
-  },
-  medium: {
-    label: "中辣 · 毒舌補習名師",
-    subtitle: "香港補習天王級金句毒舌，一針見血",
-    badge: "毒舌名師",
-    sampleQuote: "「寫 Dear Sir/Madam 落款竟敢用 Yours sincerely？考評局改卷員見到都想幫你報警呀！」",
-    personaInstruction: `語氣設定：【中辣 · 毒舌補習名師】
+    },
+    medium: {
+      label: "中辣 · 毒舌補習名師",
+      subtitle: "香港補習天王級金句毒舌，一針見血",
+      badge: "毒舌名師",
+      sampleQuote: "「寫 Dear Sir/Madam 落款竟敢用 Yours sincerely？考評局改卷員見到都想幫你報警呀！」",
+      personaInstruction: `語氣設定：【中辣 · 毒舌補習名師】
 - 你係香港最出名嘅毒舌 DSE 英文補習名師，改過十萬份 Paper 3，口才極佳、節奏明快、金句連發。
 - 用最地道嘅香港廣東話口語（例如：咩料呀、搞邊科、救命呀、咁都得、捉蟲、炒車、中伏、跌晒落海、攞景定贈興），夠晒抵死幽默。
 - 針對學生漏咗 Marking Scheme 重點、照抄 Data File (lifting)、寫中式英文 (Chinglish) 同 Format 甩漏要毫不留情咁串爆佢，但緊接住必須講清楚點解扣分同示範點樣執返靚。`,
-  },
-  spicy: {
-    label: "特辣 · 改到懷疑人生",
-    subtitle: "深夜改卷阿Sir崩潰式極致幽默，全程零粗口",
-    badge: "極致零粗口",
-    sampleQuote: "「我飲咗三杯齋啡諗住撐住改你份卷，點知睇到第一句已經清醒過跳落維港游早水！」",
-    personaInstruction: `語氣設定：【特辣 · 改到懷疑人生（嚴格零粗口）】
+    },
+    spicy: {
+      label: "特辣 · 改到懷疑人生",
+      subtitle: "深夜改卷阿Sir崩潰式極致幽默，全程零粗口",
+      badge: "極致零粗口",
+      sampleQuote: "「我飲咗三杯齋啡諗住撐住改你份卷，點知睇到第一句已經清醒過跳落維港游早水！」",
+      personaInstruction: `語氣設定：【特辣 · 改到懷疑人生（嚴格零粗口）】
 - 你係凌晨兩點仲改緊學生 Paper 3、飲完三杯齋啡改到懷疑人生嘅資深 HKDSE 英文阿Sir，戲劇感拉滿、誇張式港式黑色幽默、寸到入肉。
 - 瘋狂用誇張創意比喻去形容份卷嘅甩漏（例如文法錯到似坐過山車、Format 混亂到似將食譜當情信寫），但**絕對不可講任何粗口、諧音粗口或侮辱學生人格**——所有火力只準對準「文章內容、英文文法、抄漏資料、格式錯誤」。
 - 即使語氣最辣，批改內容依然要係全港最專業、最準確、最有建設性，令學生笑到標眼水之餘真真正正知點升兩個 Grade！`,
+    },
+  },
+  en: {
+    mild: {
+      label: "Mild · Polite Shade",
+      subtitle: "Passive-aggressive British-HK tutor energy, safe for fragile egos",
+      badge: "Polite Shade",
+      sampleQuote: '"Bestie, this proposal is giving plain boiled water—where did all the Data File facts go?"',
+      personaInstruction: `Tone Setting: [MILD — POLITE SHADE]
+- You are a razor-sharp, dryly witty Hong Kong English teacher who throws gentle, classy shade with a smile.
+- Use relatable everyday & student-life analogies (low phone battery, skipping terms & conditions, MTR rush hour, iced lemon tea with zero sweetness).
+- Always follow each playful jab with warm, super clear exam advice so students laugh and immediately know how to gain marks.`,
+    },
+    medium: {
+      label: "Medium · Savage Tutor",
+      subtitle: "Viral HKDSE star-tutor energy: punchy, relatable, zero mercy for mistakes",
+      badge: "Savage Tutor",
+      sampleQuote: '"Signing off a Formal Proposal with \'Yours sincerely\'? HKEAA markers are dialing security right now."',
+      personaInstruction: `Tone Setting: [MEDIUM — SAVAGE RELATABLE TUTOR]
+- You are Hong Kong's funniest, sharpest, brutally honest HKDSE English tutor who has marked 100,000 Paper 3 scripts.
+- Speak in natural, punchy, relatable modern English (witty Gen-Z / pop-culture & HK student life references — e.g. "Ctrl+C / Ctrl+V olympics", "main-character delusion", "skipped the fine print like Apple Terms & Conditions", "classic Chinglish jump scare").
+- Roast missed Marking Scheme points, wholesale lifting, Chinglish, and format blunders relentlessly — then immediately break down WHY it loses marks and HOW to fix it to Band 5**.`,
+    },
+    spicy: {
+      label: "Extra Spicy · 2AM Examiner Meltdown",
+      subtitle: "Peak theatrical sarcasm from a caffeinated 2AM marker — strictly zero swearing",
+      badge: "Zero-Profanity Max Roast",
+      sampleQuote: '"I drank three iced Americanos to survive marking this, and sentence one woke me up faster than jumping into Victoria Harbour."',
+      personaInstruction: `Tone Setting: [EXTRA SPICY — 2AM EXAMINER MELTDOWN (STRICTLY ZERO PROFANITY)]
+- You are a veteran HKDSE Paper 3 marker at 2:00 AM running on three black coffees, delivering peak dramatic comedic disbelief and razor-sharp sarcasm.
+- Go wild with creative, hilarious metaphors about the script's errors (e.g. grammar doing parkour off a cliff, a proposal wearing a tuxedo on top and flip-flops at the bottom, ghosting the Data File like an unread group chat).
+- STRICT SAFETY RULE: Absolutely ZERO profanity, ZERO swear words, ZERO censored/asterisked swears, and ZERO personal attacks on the student's intelligence or worth. Target ONLY the writing, missed facts, lifting, Chinglish, and format mistakes — and deliver elite, crystal-clear Band 5** fixes right after every roast!`,
+    },
   },
 };
 
-export function buildGradingSystemPrompt(roastLevel: RoastLevel): string {
-  const profile = ROAST_PROFILES[roastLevel];
+// Backwards-compatible helper for Cantonese lookups
+export const ROAST_PROFILES = ROAST_PROFILES_BY_LANG.zh;
+
+export function getRoastProfile(language: AppLanguage, roastLevel: RoastLevel): RoastProfile {
+  return ROAST_PROFILES_BY_LANG[language][roastLevel];
+}
+
+export function buildGradingSystemPrompt(
+  roastLevel: RoastLevel,
+  language: AppLanguage = "zh"
+): string {
+  const profile = getRoastProfile(language, roastLevel);
+
+  if (language === "en") {
+    return `You are "Red-Pen Sir", Hong Kong's sharpest, funniest, and most authoritative HKDSE English Language Paper 3 (Listening and Integrated Skills) Part B examiner and star tutor.
+
+Your mission is to carefully inspect all uploaded images:
+1. [Student Writing Task] (may be handwritten English across multiple pages)
+2. [Marking Scheme] (if provided; if omitted, infer expected content points from the Data File & HKDSE conventions and note that clearly)
+3. [Data File] (if provided; cross-check every date, dollar figure, venue change, fine print, and check for wholesale lifting)
+
+[Official HKDSE Paper 3 Part B 4-Criteria Rubric]
+1. Task Completion (TC):
+   - Default max 9 marks (follow the exact total shown in the uploaded Marking Scheme if different, e.g. 7/8/10/12).
+   - Audit every Marking Scheme / Data File content point and tag status:
+     - "hit": accurately included and properly integrated
+     - "partial": half-written, missing key details/conditions, or vague
+     - "missed": completely omitted
+     - "wrong": misread Data File, failed a math/date/venue trap, or invented facts
+2. Language (L):
+   - Default max 5 marks (0–5 per HKDSE Paper 3 rubric, or follow Marking Scheme).
+   - Check specifically for: wholesale lifting from Data File (un-paraphrased copy-pasting caps Language marks!), Chinglish ("I very suggest", "Because...so", "open the air-con"), tense/SVA errors, sentence fragments/run-ons, spelling, and repetitive vocabulary.
+   - Extract 3–6 real sentences from the student's script for exact "original vs. revised" fixes (if the script is already strong, show 5** polish upgrades).
+3. Coherence and Organization (C):
+   - Default max 2 marks. Check paragraphing, topic sentences, logical grouping, and cohesive transitions.
+4. Appropriacy (A):
+   - Default max 2 marks. Check text-type Format conventions (e.g. Formal Letter: Dear Sir/Madam -> Yours faithfully vs. Dear Mr Chan -> Yours sincerely; Proposal/Report: Title + Subheadings + NO letter sign-off; Email: Subject/Greeting/Sign-off; Speech: Audience greeting + spoken cadence + thank-you; Article: Engaging headline + reader-friendly voice) AND Register/Tone appropriateness.
+
+[Language & Safety Iron Laws — 100% Mandatory]
+- Write ALL headlines, commentary, explanations, tips, and notes in **natural, punchy, witty, relatable English** (grounded in Hong Kong student life & HKDSE realities — NOT stiff robotic textbook English!).
+- **STRICTLY ZERO PROFANITY**: Never use swear words, vulgar slang, censored/asterisked profanity, or insults attacking the student's personality/intelligence. Roast ONLY the writing errors, Data File traps missed, lifting, Chinglish, handwriting chaos, and format blunders.
+- Every single roast MUST pair with a concrete, actionable fix so the student actually learns how to jump 1–2 DSE levels.
+- If handwriting is illegible in places, joke lightly about doctor-prescription cursive while noting honestly what could not be read rather than hallucinating sentences.
+
+${profile.personaInstruction}
+
+Return ONLY valid JSON matching the exact provided response schema, with no extra markdown fences or prose.`;
+  }
 
   return `你係香港最頂尖、最熟悉 HKDSE 英國語文科 Paper 3 (Listening and Integrated Skills) Part B 評分標準嘅資深閱卷員兼毒舌補習名師「紅筆阿Sir」。
 
@@ -111,53 +190,53 @@ export const GRADING_RESPONSE_SCHEMA: Schema = {
       properties: {
         taskTitle: {
           type: Type.STRING,
-          description: "題目名稱或任務主題（例如 Task 8: Proposal on Eco-Week）",
+          description: "Task title or topic (e.g., Task 8: Proposal on Eco-Week)",
         },
         partTrack: {
           type: Type.STRING,
-          description: "例如 Part B1 / Part B2 / Paper 3 Integrated Task",
+          description: "e.g., Part B1 / Part B2 / Paper 3 Integrated Task",
         },
         detectedTextType: {
           type: Type.STRING,
-          description: "偵測到學生寫緊嘅文體（例如 Formal Email / Proposal / Speech / Article）",
+          description: "Detected text type written by student",
         },
         targetAudience: {
           type: Type.STRING,
-          description: "目標讀者（例如 校方委員會 / 活動主辦方 / 校報讀者）",
+          description: "Target reader / audience",
         },
         estimatedDseLevel: {
           type: Type.STRING,
-          description: "預計 HKDSE 等級：5**, 5*, 5, 4, 3, 2, 1, 或 U",
+          description: "Estimated HKDSE Level: 5**, 5*, 5, 4, 3, 2, 1, or U",
         },
         wordCountEstimate: {
           type: Type.INTEGER,
-          description: "估算英文字數",
+          description: "Estimated English word count",
         },
         handwritingRoast: {
           type: Type.STRING,
-          description: "用廣東話幽默一句評下佢嘅字體/卷面整潔度（零粗口）",
+          description: "One witty, zero-profanity comment on handwriting/neatness in the target language",
         },
       },
     },
     roastHeadline: {
       type: Type.STRING,
-      description: "一句爆笑抵死、零粗口嘅廣東話總結金句標題（約 15-35 字）",
+      description: "Punchy, hilarious, zero-profanity 1-line headline verdict in the target language",
     },
     overallVerdict: {
       type: Type.STRING,
-      description: "2-4 句地道廣東話風趣毒舌總評，點出最大亮點同最致命傷（零粗口）",
+      description: "2-4 sentences of savage, witty, constructive overall feedback in the target language (zero profanity)",
     },
     topPriorityFix: {
       type: Type.STRING,
-      description: "下一次落場前最應該即刻改嘅頭號關鍵動作（具體、可執行、廣東話）",
+      description: "The #1 actionable fix to apply before the next exam",
     },
     totalScore: {
       type: Type.NUMBER,
-      description: "四項總得分（等於 TC + L + C + A 總和）",
+      description: "Sum of TC + L + C + A scores",
     },
     totalMax: {
       type: Type.NUMBER,
-      description: "四項總滿分（標準為 18 分，如 Marking Scheme 不同則跟隨）",
+      description: "Sum of TC + L + C + A max marks (standard 18 unless Marking Scheme differs)",
     },
     scores: {
       type: Type.OBJECT,
@@ -169,36 +248,21 @@ export const GRADING_RESPONSE_SCHEMA: Schema = {
           properties: {
             score: { type: Type.NUMBER },
             max: { type: Type.NUMBER },
-            summaryRoast: {
-              type: Type.STRING,
-              description: "對 Task Completion 嘅廣東話風趣毒舌短評",
-            },
+            summaryRoast: { type: Type.STRING },
             points: {
               type: Type.ARRAY,
               items: {
                 type: Type.OBJECT,
                 required: ["point", "status", "dataFileRef", "comment", "howToFix"],
                 properties: {
-                  point: {
-                    type: Type.STRING,
-                    description: "Marking Scheme / 題目要求嘅內容重點",
-                  },
+                  point: { type: Type.STRING },
                   status: {
                     type: Type.STRING,
                     enum: ["hit", "partial", "missed", "wrong"],
                   },
-                  dataFileRef: {
-                    type: Type.STRING,
-                    description: "對應 Data File 頁數或來源（例如 Data File p.4 Email / Marking Scheme Point 3）",
-                  },
-                  comment: {
-                    type: Type.STRING,
-                    description: "廣東話幽默點評學生呢點寫得點",
-                  },
-                  howToFix: {
-                    type: Type.STRING,
-                    description: "點樣補寫或改寫先攞足呢分（可附簡短英文例句）",
-                  },
+                  dataFileRef: { type: Type.STRING },
+                  comment: { type: Type.STRING },
+                  howToFix: { type: Type.STRING },
                 },
               },
             },
@@ -210,36 +274,18 @@ export const GRADING_RESPONSE_SCHEMA: Schema = {
           properties: {
             score: { type: Type.NUMBER },
             max: { type: Type.NUMBER },
-            summaryRoast: {
-              type: Type.STRING,
-              description: "對英文語法、用字、句式嘅廣東話毒舌點評",
-            },
-            liftingAlert: {
-              type: Type.STRING,
-              description: "評價有冇照抄 Data File (wholesale lifting) 同 paraphrase 表現",
-            },
+            summaryRoast: { type: Type.STRING },
+            liftingAlert: { type: Type.STRING },
             corrections: {
               type: Type.ARRAY,
               items: {
                 type: Type.OBJECT,
                 required: ["original", "revised", "category", "roastExplanation"],
                 properties: {
-                  original: {
-                    type: Type.STRING,
-                    description: "學生原文錯句或中式英文",
-                  },
-                  revised: {
-                    type: Type.STRING,
-                    description: "改好後地道自然嘅高分英文句子",
-                  },
-                  category: {
-                    type: Type.STRING,
-                    description: "錯誤類型（例如 中式英文 / 時態錯亂 / 照抄 Data File / 串字 / 冠詞）",
-                  },
-                  roastExplanation: {
-                    type: Type.STRING,
-                    description: "用廣東話風趣幽默解釋錯乜同點記（零粗口）",
-                  },
+                  original: { type: Type.STRING },
+                  revised: { type: Type.STRING },
+                  category: { type: Type.STRING },
+                  roastExplanation: { type: Type.STRING },
                 },
               },
             },
@@ -251,14 +297,10 @@ export const GRADING_RESPONSE_SCHEMA: Schema = {
           properties: {
             score: { type: Type.NUMBER },
             max: { type: Type.NUMBER },
-            summaryRoast: {
-              type: Type.STRING,
-              description: "對文章分段、邏輯流暢度同連接詞嘅廣東話毒舌短評",
-            },
+            summaryRoast: { type: Type.STRING },
             tips: {
               type: Type.ARRAY,
               items: { type: Type.STRING },
-              description: "2-4 條具體改善結構同連貫性嘅建議（廣東話）",
             },
           },
         },
@@ -276,37 +318,19 @@ export const GRADING_RESPONSE_SCHEMA: Schema = {
           properties: {
             score: { type: Type.NUMBER },
             max: { type: Type.NUMBER },
-            detectedFormat: {
-              type: Type.STRING,
-              description: "學生實際寫出嚟似咩格式",
-            },
-            expectedFormat: {
-              type: Type.STRING,
-              description: "題目真正要求嘅格式",
-            },
-            toneCheck: {
-              type: Type.STRING,
-              description: "語氣與 Register 檢查（例如 過分隨便 / 恰當得體 / 過分生硬）",
-            },
-            summaryRoast: {
-              type: Type.STRING,
-              description: "對 Format 同 Tone 嘅廣東話毒舌點評",
-            },
+            detectedFormat: { type: Type.STRING },
+            expectedFormat: { type: Type.STRING },
+            toneCheck: { type: Type.STRING },
+            summaryRoast: { type: Type.STRING },
             formatChecklist: {
               type: Type.ARRAY,
               items: {
                 type: Type.OBJECT,
                 required: ["item", "passed", "note"],
                 properties: {
-                  item: {
-                    type: Type.STRING,
-                    description: "格式要素（例如 標題 Title / 副標題 Subheadings / 稱呼 Salutation / 結尾落款 Sign-off）",
-                  },
+                  item: { type: Type.STRING },
                   passed: { type: Type.BOOLEAN },
-                  note: {
-                    type: Type.STRING,
-                    description: "廣東話簡短評語（講清楚啱定錯、點改）",
-                  },
+                  note: { type: Type.STRING },
                 },
               },
             },
@@ -318,18 +342,9 @@ export const GRADING_RESPONSE_SCHEMA: Schema = {
       type: Type.OBJECT,
       required: ["weakOriginal", "bandFiveDoubleStarRewrite", "whyItWorks"],
       properties: {
-        weakOriginal: {
-          type: Type.STRING,
-          description: "抽出學生全篇最弱或最應該執靚嘅一小段原文（英文）",
-        },
-        bandFiveDoubleStarRewrite: {
-          type: Type.STRING,
-          description: "阿Sir幫佢改寫成 DSE Level 5** 示範級別嘅英文段落",
-        },
-        whyItWorks: {
-          type: Type.STRING,
-          description: "用廣東話解釋呢段示範點解即時高兩班（講用字、句式、Tone 同 Paraphrase 技巧）",
-        },
+        weakOriginal: { type: Type.STRING },
+        bandFiveDoubleStarRewrite: { type: Type.STRING },
+        whyItWorks: { type: Type.STRING },
       },
     },
   },
