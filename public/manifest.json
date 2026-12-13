@@ -1,0 +1,25 @@
+{
+  "name": "紅筆阿Sir · DSE Paper 3 毒舌批改助手",
+  "short_name": "紅筆阿Sir",
+  "description": "影低 DSE Paper 3 作文、Marking Scheme 同 Data File，AI 用廣東話風趣幽默零粗口語氣幫你逐點批改 Task Completion、Language、Coherence 同 Appropriacy！",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FAF8F3",
+  "theme_color": "#B82020",
+  "lang": "zh-HK",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
