@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Settings,
   Sparkles,
@@ -35,6 +35,7 @@ const STORAGE_LANG = "red_pen_sir_lang";
 const DEPRECATED_MODELS = new Set(["gemini-2.5-flash", "gemini-2.5-pro", "gemini-3.5-flash"]);
 
 export default function HomePage() {
+  const reportAnchorRef = useRef<HTMLDivElement>(null);
   const [language, setLanguage] = useState<AppLanguage>("zh");
   const [studentImages, setStudentImages] = useState<UploadedImage[]>([]);
   const [markingSchemeImages, setMarkingSchemeImages] = useState<UploadedImage[]>([]);
@@ -52,6 +53,14 @@ export default function HomePage() {
   const [model, setModel] = useState<GeminiModelId>(DEFAULT_GEMINI_MODEL);
 
   const t = getUiCopy(language);
+
+  function scrollToReportOnMobile() {
+    if (typeof window !== "undefined" && window.innerWidth < 980) {
+      requestAnimationFrame(() => {
+        reportAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -138,6 +147,7 @@ export default function HomePage() {
     setErrorMessage(null);
     setRoastLevel(level);
     setReport(getDemoReport(language, level));
+    scrollToReportOnMobile();
   }
 
   function handleRoastChange(nextLevel: RoastLevel) {
@@ -207,6 +217,7 @@ export default function HomePage() {
       }
 
       setReport(data.report as GradingReport);
+      scrollToReportOnMobile();
     } catch (err) {
       setErrorMessage(
         err instanceof Error
@@ -388,7 +399,7 @@ export default function HomePage() {
           </div>
 
           {/* Right Column: Grading Report or Ready State */}
-          <div>
+          <div ref={reportAnchorRef} className="right-column" style={{ scrollMarginTop: 84 }}>
             {isGrading ? (
               <section className="empty-report-card">
                 <div className="empty-stamp">
