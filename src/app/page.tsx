@@ -13,7 +13,13 @@ import {
   Languages,
   Stamp,
 } from "lucide-react";
-import type { GeminiModelId, GradingReport, RoastLevel, UploadedImage } from "@/types/grading";
+import {
+  DEFAULT_GEMINI_MODEL,
+  type GeminiModelId,
+  type GradingReport,
+  type RoastLevel,
+  type UploadedImage,
+} from "@/types/grading";
 import { stripDataUrlPrefix } from "@/lib/imageUtils";
 import { DEMO_REPORTS } from "@/lib/demoData";
 import { ImageUploadTray } from "@/components/ImageUploadTray";
@@ -23,6 +29,7 @@ import { SettingsModal } from "@/components/SettingsModal";
 
 const STORAGE_API_KEY = "red_pen_sir_gemini_key";
 const STORAGE_MODEL = "red_pen_sir_gemini_model";
+const DEPRECATED_MODELS = new Set(["gemini-2.5-flash", "gemini-2.5-pro", "gemini-3.5-flash"]);
 
 export default function HomePage() {
   const [studentImages, setStudentImages] = useState<UploadedImage[]>([]);
@@ -38,31 +45,37 @@ export default function HomePage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [hasServerApiKey, setHasServerApiKey] = useState(false);
   const [apiKey, setApiKey] = useState("");
-  const [model, setModel] = useState<GeminiModelId>("gemini-2.5-flash");
+  const [model, setModel] = useState<GeminiModelId>(DEFAULT_GEMINI_MODEL);
 
   useEffect(() => {
     let cancelled = false;
 
     async function hydrateConfig() {
       let savedKey = "";
-      let savedModel: GeminiModelId = "gemini-2.5-flash";
+      let savedModel: GeminiModelId = "";
       try {
         savedKey = window.localStorage.getItem(STORAGE_API_KEY) || "";
-        const storedModel = window.localStorage.getItem(STORAGE_MODEL);
-        if (storedModel === "gemini-2.5-flash" || storedModel === "gemini-2.5-pro") {
+        const storedModel = window.localStorage.getItem(STORAGE_MODEL)?.trim() || "";
+        if (storedModel && !DEPRECATED_MODELS.has(storedModel)) {
           savedModel = storedModel;
+        } else if (storedModel && DEPRECATED_MODELS.has(storedModel)) {
+          window.localStorage.removeItem(STORAGE_MODEL);
         }
       } catch {
         // Ignore storage access errors
       }
 
       let serverHasKey = false;
+      let serverDefaultModel = DEFAULT_GEMINI_MODEL;
       try {
         const res = await fetch("/api/grade");
         if (res.ok) {
           const data = await res.json();
           if (typeof data?.hasServerApiKey === "boolean") {
             serverHasKey = data.hasServerApiKey;
+          }
+          if (typeof data?.defaultModel === "string" && data.defaultModel.trim()) {
+            serverDefaultModel = data.defaultModel.trim();
           }
         }
       } catch {
@@ -71,7 +84,7 @@ export default function HomePage() {
 
       if (!cancelled) {
         setApiKey(savedKey);
-        setModel(savedModel);
+        setModel(savedModel || serverDefaultModel);
         setHasServerApiKey(serverHasKey);
       }
     }

@@ -1,23 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI, type Part } from "@google/genai";
 import { buildGradingSystemPrompt, GRADING_RESPONSE_SCHEMA } from "@/lib/prompt";
-import type { GeminiModelId, GradeApiRequest, GradingReport, RoastLevel } from "@/types/grading";
+import {
+  DEFAULT_GEMINI_MODEL,
+  type GradeApiRequest,
+  type GradingReport,
+  type RoastLevel,
+} from "@/types/grading";
 
 export const maxDuration = 60;
 
-const ALLOWED_MODELS: GeminiModelId[] = ["gemini-2.5-flash", "gemini-2.5-pro"];
 const ALLOWED_ROASTS: RoastLevel[] = ["mild", "medium", "spicy"];
+const MODEL_ID_PATTERN = /^[a-zA-Z0-9._-]{3,80}$/;
+
+function resolveModelId(candidate?: string | null): string {
+  const trimmed = candidate?.trim();
+  if (trimmed && MODEL_ID_PATTERN.test(trimmed)) {
+    return trimmed;
+  }
+  const envModel = process.env.GEMINI_MODEL?.trim();
+  if (envModel && MODEL_ID_PATTERN.test(envModel)) {
+    return envModel;
+  }
+  return DEFAULT_GEMINI_MODEL;
+}
 
 export async function GET() {
-  const defaultModelEnv = process.env.GEMINI_MODEL as GeminiModelId | undefined;
-  const defaultModel: GeminiModelId =
-    defaultModelEnv && ALLOWED_MODELS.includes(defaultModelEnv)
-      ? defaultModelEnv
-      : "gemini-2.5-flash";
-
   return NextResponse.json({
     hasServerApiKey: Boolean(process.env.GEMINI_API_KEY?.trim()),
-    defaultModel,
+    defaultModel: resolveModelId(),
   });
 }
 
@@ -30,7 +41,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "未設定 Gemini API Key！請按右上角「設定」輸入你嘅 Gemini API Key，或者喺伺服器 .env 加入 GEMINI_API_KEY。未有 Key 都可以先撳「試玩真實 DSE 範例」體驗效果！",
+            "未設定 Gemini API Key！請按右上角「設定」輸入你嘅 Gemini API Key，或者喺 Vercel Environment Variables 加入 GEMINI_API_KEY。未有 Key 都可以先撳「試玩範例」體驗效果！",
         },
         { status: 400 }
       );
@@ -61,10 +72,7 @@ export async function POST(req: NextRequest) {
       ? body.roastLevel
       : "medium";
 
-    const model: GeminiModelId =
-      body.model && ALLOWED_MODELS.includes(body.model)
-        ? body.model
-        : ((process.env.GEMINI_MODEL as GeminiModelId) || "gemini-2.5-flash");
+    const model = resolveModelId(body.model);
 
     const parts: Part[] = [];
 
@@ -110,6 +118,7 @@ export async function POST(req: NextRequest) {
 
     const ai = new GoogleGenAI({ apiKey });
 
+    // Note: Gemini 3.5+ and Gemini 4 models deprecated sampling params (temperature/top_p/top_k)
     const response = await ai.models.generateContent({
       model,
       contents: [{ role: "user", parts }],
@@ -117,7 +126,6 @@ export async function POST(req: NextRequest) {
         systemInstruction: buildGradingSystemPrompt(roastLevel),
         responseMimeType: "application/json",
         responseSchema: GRADING_RESPONSE_SCHEMA,
-        temperature: roastLevel === "spicy" ? 0.85 : roastLevel === "medium" ? 0.72 : 0.6,
       },
     });
 
@@ -136,7 +144,7 @@ export async function POST(req: NextRequest) {
       isDemo: false,
     };
 
-    return NextResponse.json({ report });
+    return NextResponse.json({ report, modelUsed: model });
   } catch (err: unknown) {
     console.error("Grading API error:", err);
     const message = err instanceof Error ? err.message : "批改過程發生未知錯誤";
@@ -150,8 +158,21 @@ export async function POST(req: NextRequest) {
 
     if (message.includes("429") || message.includes("RESOURCE_EXHAUSTED")) {
       return NextResponse.json(
-        { error: "Gemini API 暫時超過免費額度上限，等一分鐘再試，或者喺設定切換用 gemini-2.5-flash。" },
+        {
+          error:
+            "呢個模型暫時超過免費額度上限，建議喺右上角「設定」轉用免費額度最高嘅 gemini-3.5-flash-lite，或者等一分鐘再試。",
+        },
         { status: 429 }
+      );
+    }
+
+    if (message.includes("404") || message.toLowerCase().includes("not found") || message.toLowerCase().includes("deprecated")) {
+      return NextResponse.json(
+        {
+          error:
+            "所選模型已下架或唔存在，請喺右上角「設定」改選最新免費模型 gemini-4-hydrogen 或 gemini-3.5-flash-lite。",
+        },
+        { status: 400 }
       );
     }
 

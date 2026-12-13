@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 import { X, KeyRound, CheckCircle2, AlertCircle } from "lucide-react";
-import type { GeminiModelId } from "@/types/grading";
+import {
+  DEFAULT_GEMINI_MODEL,
+  PRESET_GEMINI_MODELS,
+  type GeminiModelId,
+} from "@/types/grading";
 
 interface SettingsModalProps {
   open: boolean;
@@ -13,6 +17,8 @@ interface SettingsModalProps {
   onSave: (nextApiKey: string, nextModel: GeminiModelId) => void;
 }
 
+const CUSTOM_SENTINEL = "__custom__";
+
 export function SettingsModal({
   open,
   onClose,
@@ -21,14 +27,22 @@ export function SettingsModal({
   model,
   onSave,
 }: SettingsModalProps) {
+  const isPreset = PRESET_GEMINI_MODELS.some((m) => m.id === model);
   const [draftKey, setDraftKey] = useState(apiKey);
-  const [draftModel, setDraftModel] = useState<GeminiModelId>(model);
+  const [selectedPreset, setSelectedPreset] = useState<string>(
+    isPreset ? model : CUSTOM_SENTINEL
+  );
+  const [customModel, setCustomModel] = useState<string>(isPreset ? "" : model);
 
   if (!open) return null;
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    onSave(draftKey.trim(), draftModel);
+    const finalModel =
+      selectedPreset === CUSTOM_SENTINEL
+        ? customModel.trim() || DEFAULT_GEMINI_MODEL
+        : selectedPreset;
+    onSave(draftKey.trim(), finalModel);
     onClose();
   }
 
@@ -78,21 +92,34 @@ export function SettingsModal({
         <form onSubmit={handleSubmit}>
           <div className="field-group">
             <label htmlFor="gemini-model-select" className="field-label">
-              Gemini 視覺批改模型
+              Gemini 免費視覺批改模型
             </label>
             <select
               id="gemini-model-select"
               className="field-input"
-              value={draftModel}
-              onChange={(e) => setDraftModel(e.target.value as GeminiModelId)}
+              value={selectedPreset}
+              onChange={(e) => setSelectedPreset(e.target.value)}
             >
-              <option value="gemini-2.5-flash">
-                Gemini 2.5 Flash（推薦：超快、平靚正、多圖手寫識別準）
-              </option>
-              <option value="gemini-2.5-pro">
-                Gemini 2.5 Pro（最深分析：適合極潦草手寫同複雜 Part B2）
-              </option>
+              {PRESET_GEMINI_MODELS.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+              <option value={CUSTOM_SENTINEL}>自訂模型 ID（輸入 Google AI Studio 最新型號）</option>
             </select>
+            {selectedPreset === CUSTOM_SENTINEL && (
+              <input
+                type="text"
+                className="field-input"
+                style={{ marginTop: 8 }}
+                placeholder="例如 gemini-4-hydrogen 或 gemini-3.5-flash-lite"
+                value={customModel}
+                onChange={(e) => setCustomModel(e.target.value)}
+              />
+            )}
+            <p className="field-hint">
+              Gemini 2.5 已下架；最新免費推薦用 <code>gemini-4-hydrogen</code>，如果多人一齊改驚爆每日免費額度，可轉 <code>gemini-3.5-flash-lite</code>。
+            </p>
           </div>
 
           <div className="field-group">

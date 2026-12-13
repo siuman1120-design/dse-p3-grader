@@ -1,6 +1,6 @@
 # 紅筆阿Sir · HKDSE Paper 3 Integrated Skills 毒舌批改助手
 
-專為香港中學生同英文老師而設嘅 **Mobile-First Web App / PWA**。學生用手機影低自己寫嘅 **Paper 3 Part B 作文**、**Marking Scheme** 同 **Data File**，由 **Google Gemini 2.5 視覺模型**自動批改四大評分標準，並以地道香港廣東話、風趣幽默諷刺但**嚴格零粗口**嘅語氣串醒學生知錯邊度同點樣執返分！
+專為香港中學生同英文老師而設嘅 **Mobile-First Web App / PWA**。學生用手機影低自己寫嘅 **Paper 3 Part B 作文**、**Marking Scheme** 同 **Data File**，由 **Google Gemini 4 Hydrogen / 3.5 Flash-Lite 免費視覺模型**自動批改四大評分標準，並以地道香港廣東話、風趣幽默諷刺但**嚴格零粗口**嘅語氣串醒學生知錯邊度同點樣執返分！
 
 ## 核心功能
 
@@ -35,5 +35,5 @@ npm run dev
 2. 登入 [Vercel](https://vercel.com/) 匯入該 Repo。
 3. 喺 **Project Settings -> Environment Variables** 加入：
    - `GEMINI_API_KEY`：喺 [Google AI Studio](https://aistudio.google.com/apikey) 申請嘅 API Key
-   - `GEMINI_MODEL`（選填）：預設 `gemini-2.5-flash`，可改為 `gemini-2.5-pro`
+   - `GEMINI_MODEL`（選填）：預設 `gemini-4-hydrogen`（最新免費推薦），如多人使用追求更高每日免費額度可改為 `gemini-3.5-flash-lite`
 4. 按 **Deploy** 完成後，將網址發俾學生用手機瀏覽器打開即可使用（iOS Safari / Android Chrome 可「加入主畫面」安裝為 PWA）。

@@ -1,6 +1,26 @@
 export type RoastLevel = "mild" | "medium" | "spicy";
 
-export type GeminiModelId = "gemini-2.5-flash" | "gemini-2.5-pro";
+export type GeminiModelId = string;
+
+export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
+
+export const PRESET_GEMINI_MODELS: Array<{
+  id: string;
+  label: string;
+}> = [
+  {
+    id: "gemini-4-hydrogen",
+    label: "Gemini 4 Hydrogen（最新免費推薦：識手寫同批改最強）",
+  },
+  {
+    id: "gemini-3.5-flash-lite",
+    label: "Gemini 3.5 Flash-Lite（免費額度最高、最快，啱全班密密改）",
+  },
+  {
+    id: "gemini-3.8-flash",
+    label: "Gemini 3.8 Flash（免費高階推理，備用之選）",
+  },
+];
 
 export type UploadBucket = "student" | "markingScheme" | "dataFile";
 
