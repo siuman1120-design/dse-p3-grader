@@ -121,7 +121,7 @@ export interface GradeApiRequest {
   language?: AppLanguage;
   model?: GeminiModelId;
   taskNote?: string;
-  studentImages: Array<{ base64: string; mimeType: string }>;
-  markingSchemeImages: Array<{ base64: string; mimeType: string }>;
-  dataFileImages: Array<{ base64: string; mimeType: string }>;
+  studentImages: Array<{ base64: string; mimeType: string; name?: string }>;
+  markingSchemeImages: Array<{ base64: string; mimeType: string; name?: string }>;
+  dataFileImages: Array<{ base64: string; mimeType: string; name?: string }>;
 }

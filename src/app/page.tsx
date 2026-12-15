@@ -21,7 +21,11 @@ import {
   type RoastLevel,
   type UploadedImage,
 } from "@/types/grading";
-import { stripDataUrlPrefix } from "@/lib/imageUtils";
+import {
+  formatFileSize,
+  MAX_TOTAL_RAW_KB,
+  stripDataUrlPrefix,
+} from "@/lib/imageUtils";
 import { getDemoReport } from "@/lib/demoData";
 import { getUiCopy } from "@/lib/i18n";
 import { ImageUploadTray } from "@/components/ImageUploadTray";
@@ -53,6 +57,11 @@ export default function HomePage() {
   const [model, setModel] = useState<GeminiModelId>(DEFAULT_GEMINI_MODEL);
 
   const t = getUiCopy(language);
+
+  const totalRawKb =
+    studentImages.reduce((acc, f) => acc + f.sizeKb, 0) +
+    markingSchemeImages.reduce((acc, f) => acc + f.sizeKb, 0) +
+    dataFileImages.reduce((acc, f) => acc + f.sizeKb, 0);
 
   function scrollToReportOnMobile() {
     if (typeof window !== "undefined" && window.innerWidth < 980) {
@@ -172,6 +181,11 @@ export default function HomePage() {
       return;
     }
 
+    if (totalRawKb > MAX_TOTAL_RAW_KB) {
+      setErrorMessage(t.payloadTooLargeErr(formatFileSize(totalRawKb)));
+      return;
+    }
+
     setErrorMessage(null);
     setIsGrading(true);
 
@@ -194,17 +208,24 @@ export default function HomePage() {
           studentImages: studentImages.map((img) => ({
             base64: stripDataUrlPrefix(img.dataUrl),
             mimeType: img.mimeType,
+            name: img.name,
           })),
           markingSchemeImages: markingSchemeImages.map((img) => ({
             base64: stripDataUrlPrefix(img.dataUrl),
             mimeType: img.mimeType,
+            name: img.name,
           })),
           dataFileImages: dataFileImages.map((img) => ({
             base64: stripDataUrlPrefix(img.dataUrl),
             mimeType: img.mimeType,
+            name: img.name,
           })),
         }),
       });
+
+      if (res.status === 413) {
+        throw new Error(t.payloadTooLargeErr(formatFileSize(totalRawKb)));
+      }
 
       const data = await res.json();
       if (!res.ok) {
@@ -374,6 +395,14 @@ export default function HomePage() {
               <div className="error-banner" role="alert">
                 <AlertCircle size={17} style={{ flexShrink: 0, marginTop: 2 }} />
                 <span>{errorMessage}</span>
+              </div>
+            )}
+
+            {totalPhotoCount > 0 && (
+              <div
+                className={`size-meter ${totalRawKb > MAX_TOTAL_RAW_KB ? "size-meter-over" : ""}`}
+              >
+                {t.sizeSummary(formatFileSize(totalRawKb))}
               </div>
             )}
 

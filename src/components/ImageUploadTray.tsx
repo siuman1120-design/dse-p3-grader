@@ -1,9 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Camera, ImagePlus, X, Loader2 } from "lucide-react";
+import { Camera, FileUp, FileText, X, Loader2 } from "lucide-react";
 import type { AppLanguage, UploadedImage } from "@/types/grading";
-import { compressImageFile } from "@/lib/imageUtils";
+import {
+  formatFileSize,
+  isPdfUploadedItem,
+  processUploadFile,
+} from "@/lib/imageUtils";
 import { getUiCopy } from "@/lib/i18n";
 
 interface ImageUploadTrayProps {
@@ -31,8 +35,9 @@ export function ImageUploadTray({
 }: ImageUploadTrayProps) {
   const t = getUiCopy(language);
   const cameraInputRef = useRef<HTMLInputElement>(null);
-  const galleryInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isDragOver, setIsDragOver] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
   async function handleFiles(fileList: FileList | null) {
@@ -48,19 +53,42 @@ export function ImageUploadTray({
     const files = Array.from(fileList).slice(0, remainingSlots);
     setIsProcessing(true);
     try {
-      const processed = await Promise.all(files.map((file) => compressImageFile(file)));
+      const processed = await Promise.all(
+        files.map((file) => processUploadFile(file, language))
+      );
       onAddImages(processed);
     } catch (err) {
       setLocalError(err instanceof Error ? err.message : t.imgErrFallback);
     } finally {
       setIsProcessing(false);
       if (cameraInputRef.current) cameraInputRef.current.value = "";
-      if (galleryInputRef.current) galleryInputRef.current.value = "";
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   }
 
+  function handleDragOver(e: React.DragEvent) {
+    e.preventDefault();
+    setIsDragOver(true);
+  }
+
+  function handleDragLeave(e: React.DragEvent) {
+    e.preventDefault();
+    setIsDragOver(false);
+  }
+
+  function handleDrop(e: React.DragEvent) {
+    e.preventDefault();
+    setIsDragOver(false);
+    void handleFiles(e.dataTransfer.files);
+  }
+
   return (
-    <section className="paper-card">
+    <section
+      className={`paper-card ${isDragOver ? "paper-card-dragover" : ""}`}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
       <div className="card-header">
         <div className="card-title-group">
           <span className={`step-badge ${required ? "step-badge-required" : ""}`}>
@@ -89,9 +117,9 @@ export function ImageUploadTray({
         onChange={(e) => handleFiles(e.target.files)}
       />
       <input
-        ref={galleryInputRef}
+        ref={fileInputRef}
         type="file"
-        accept="image/*"
+        accept="image/*,application/pdf,.pdf"
         multiple
         className="hidden-input"
         onChange={(e) => handleFiles(e.target.files)}
@@ -110,10 +138,10 @@ export function ImageUploadTray({
         <button
           type="button"
           className="upload-btn"
-          onClick={() => galleryInputRef.current?.click()}
+          onClick={() => fileInputRef.current?.click()}
           disabled={isProcessing}
         >
-          <ImagePlus size={16} />
+          <FileUp size={16} />
           <span>{t.galleryBtn}</span>
         </button>
       </div>
@@ -124,23 +152,36 @@ export function ImageUploadTray({
 
       {images.length > 0 && (
         <div className="thumb-grid">
-          {images.map((img, index) => (
-            <div key={img.id} className="thumb-item">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img.dataUrl} alt={`${title} P.${index + 1}`} />
-              <span className="thumb-page-label">
-                P.{index + 1} · {img.sizeKb}KB
-              </span>
-              <button
-                type="button"
-                className="thumb-remove"
-                aria-label={language === "en" ? `Remove page ${index + 1}` : `移除第 ${index + 1} 頁`}
-                onClick={() => onRemoveImage(img.id)}
-              >
-                <X size={13} />
-              </button>
-            </div>
-          ))}
+          {images.map((item, index) => {
+            const isPdf = isPdfUploadedItem(item);
+            return (
+              <div key={item.id} className={`thumb-item ${isPdf ? "thumb-pdf" : ""}`}>
+                {isPdf ? (
+                  <div className="thumb-pdf-inner">
+                    <span className="pdf-chip">PDF</span>
+                    <FileText size={26} color="var(--red-pen)" />
+                    <span className="thumb-pdf-name" title={item.name}>
+                      {item.name}
+                    </span>
+                  </div>
+                ) : (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={item.dataUrl} alt={`${title} P.${index + 1}`} />
+                )}
+                <span className="thumb-page-label">
+                  {isPdf ? formatFileSize(item.sizeKb) : `P.${index + 1} · ${formatFileSize(item.sizeKb)}`}
+                </span>
+                <button
+                  type="button"
+                  className="thumb-remove"
+                  aria-label={language === "en" ? `Remove ${item.name}` : `移除 ${item.name}`}
+                  onClick={() => onRemoveImage(item.id)}
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
     </section>

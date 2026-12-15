@@ -93,23 +93,31 @@ export async function POST(req: NextRequest) {
     parts.push({
       text: isEn
         ? [
-            "Below are the student's uploaded HKDSE English Paper 3 Integrated Skills pages. Carefully read all handwritten and printed text, grade strictly per the rubric, and return the structured JSON report in witty, savage, zero-profanity English.",
+            "Below are the student's uploaded HKDSE English Paper 3 Integrated Skills files (photos and/or multi-page PDF documents). Carefully read all handwritten and printed text across every page, grade strictly per the rubric, and return the structured JSON report in witty, savage, zero-profanity English.",
             body.taskNote?.trim()
               ? `[Extra Task Notes]: ${body.taskNote.trim()}`
-              : "[Extra Task Notes]: None (infer task requirements and text type from the images)",
-            `Page counts: Student Script ${body.studentImages.length} page(s), Marking Scheme ${body.markingSchemeImages?.length ?? 0} page(s), Data File ${body.dataFileImages?.length ?? 0} page(s).`,
+              : "[Extra Task Notes]: None (infer task requirements and text type from the files)",
+            `File counts: Student Script ${body.studentImages.length} file(s), Marking Scheme ${body.markingSchemeImages?.length ?? 0} file(s), Data File ${body.dataFileImages?.length ?? 0} file(s).`,
           ].join("\n")
         : [
-            "以下係學生提交嘅 HKDSE English Paper 3 Integrated Skills 圖片資料，請仔細辨識所有手寫英文同印刷文字，嚴格按指示批改並以指定 JSON 格式回傳。",
+            "以下係學生提交嘅 HKDSE English Paper 3 Integrated Skills 資料（包括相片及／或多頁 PDF 文件），請仔細辨識每一頁嘅手寫英文同印刷文字，嚴格按指示批改並以指定 JSON 格式回傳。",
             body.taskNote?.trim()
               ? `【額外備註／題目提示】：${body.taskNote.trim()}`
-              : "【額外備註】：無（請直接從圖片中判斷題目要求與文體格式）",
-            `圖片統計：學生作答 ${body.studentImages.length} 頁、Marking Scheme ${body.markingSchemeImages?.length ?? 0} 頁、Data File ${body.dataFileImages?.length ?? 0} 頁。`,
+              : "【額外備註】：無（請直接從圖片或 PDF 中判斷題目要求與文體格式）",
+            `檔案統計：學生作答 ${body.studentImages.length} 個、Marking Scheme ${body.markingSchemeImages?.length ?? 0} 個、Data File ${body.dataFileImages?.length ?? 0} 個。`,
           ].join("\n"),
     });
 
+    const formatLabel = (section: string, idx: number, mimeType?: string, name?: string) => {
+      const isPdf = mimeType === "application/pdf";
+      if (isPdf) {
+        return `--- [${section} PDF #${idx + 1}${name ? `: ${name}` : ""} — inspect all pages] ---`;
+      }
+      return `--- [${section} - Page ${idx + 1}] ---`;
+    };
+
     body.studentImages.forEach((img, idx) => {
-      parts.push({ text: `--- [Student Writing Task - Page ${idx + 1}] ---` });
+      parts.push({ text: formatLabel("Student Writing Task", idx, img.mimeType, img.name) });
       parts.push({
         inlineData: {
           data: img.base64,
@@ -119,7 +127,7 @@ export async function POST(req: NextRequest) {
     });
 
     (body.markingSchemeImages ?? []).forEach((img, idx) => {
-      parts.push({ text: `--- [Marking Scheme - Page ${idx + 1}] ---` });
+      parts.push({ text: formatLabel("Marking Scheme", idx, img.mimeType, img.name) });
       parts.push({
         inlineData: {
           data: img.base64,
@@ -129,7 +137,7 @@ export async function POST(req: NextRequest) {
     });
 
     (body.dataFileImages ?? []).forEach((img, idx) => {
-      parts.push({ text: `--- [Data File - Page ${idx + 1}] ---` });
+      parts.push({ text: formatLabel("Data File", idx, img.mimeType, img.name) });
       parts.push({
         inlineData: {
           data: img.base64,
