@@ -94,16 +94,22 @@ export async function POST(req: NextRequest) {
       text: isEn
         ? [
             "Below are the student's uploaded HKDSE English Paper 3 Integrated Skills files (photos and/or multi-page PDF documents). Carefully read all handwritten and printed text across every page, grade strictly per the rubric, and return the structured JSON report in witty, savage, zero-profanity English.",
+            body.taskLabel?.trim()
+              ? `[Target Task Being Graded]: ${body.taskLabel.trim()} (If the shared Marking Scheme/Data File covers multiple tasks, grade ONLY the student's uploaded script for this task!)`
+              : "[Target Task Being Graded]: Infer from the student's uploaded script",
             body.taskNote?.trim()
               ? `[Extra Task Notes]: ${body.taskNote.trim()}`
-              : "[Extra Task Notes]: None (infer task requirements and text type from the files)",
+              : "[Extra Task Notes]: None",
             `File counts: Student Script ${body.studentImages.length} file(s), Marking Scheme ${body.markingSchemeImages?.length ?? 0} file(s), Data File ${body.dataFileImages?.length ?? 0} file(s).`,
           ].join("\n")
         : [
             "以下係學生提交嘅 HKDSE English Paper 3 Integrated Skills 資料（包括相片及／或多頁 PDF 文件），請仔細辨識每一頁嘅手寫英文同印刷文字，嚴格按指示批改並以指定 JSON 格式回傳。",
+            body.taskLabel?.trim()
+              ? `【今次要批改嘅目標題目】：${body.taskLabel.trim()}（如共用嘅 Marking Scheme 或 Data File 包含多條題目，請只針對學生今次上載嘅呢一份作答進行批改與計分！）`
+              : "【今次要批改嘅目標題目】：請根據學生作答內容自動判斷",
             body.taskNote?.trim()
               ? `【額外備註／題目提示】：${body.taskNote.trim()}`
-              : "【額外備註】：無（請直接從圖片或 PDF 中判斷題目要求與文體格式）",
+              : "【額外備註】：無",
             `檔案統計：學生作答 ${body.studentImages.length} 個、Marking Scheme ${body.markingSchemeImages?.length ?? 0} 個、Data File ${body.dataFileImages?.length ?? 0} 個。`,
           ].join("\n"),
     });

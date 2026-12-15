@@ -17,8 +17,10 @@ import {
   DEFAULT_GEMINI_MODEL,
   type AppLanguage,
   type GeminiModelId,
+  type GradedTaskEntry,
   type GradingReport,
   type RoastLevel,
+  type TaskSubmission,
   type UploadedImage,
 } from "@/types/grading";
 import {
@@ -26,10 +28,12 @@ import {
   MAX_TOTAL_RAW_KB,
   stripDataUrlPrefix,
 } from "@/lib/imageUtils";
-import { getDemoReport } from "@/lib/demoData";
+import { getMultiTaskDemoReports } from "@/lib/demoData";
 import { getUiCopy } from "@/lib/i18n";
 import { ImageUploadTray } from "@/components/ImageUploadTray";
+import { TaskSubmissionsSection } from "@/components/TaskSubmissionsSection";
 import { RoastLevelSelector } from "@/components/RoastLevelSelector";
+import { MultiTaskReportHeader } from "@/components/MultiTaskReportHeader";
 import { GradingReportView } from "@/components/GradingReportView";
 import { SettingsModal } from "@/components/SettingsModal";
 
@@ -38,16 +42,29 @@ const STORAGE_MODEL = "red_pen_sir_gemini_model";
 const STORAGE_LANG = "red_pen_sir_lang";
 const DEPRECATED_MODELS = new Set(["gemini-2.5-flash", "gemini-2.5-pro", "gemini-3.5-flash"]);
 
+function createInitialTask(index: number): TaskSubmission {
+  return {
+    id: `task-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    label: `Task ${index}`,
+    taskNote: "",
+    files: [],
+  };
+}
+
 export default function HomePage() {
   const reportAnchorRef = useRef<HTMLDivElement>(null);
   const [language, setLanguage] = useState<AppLanguage>("zh");
-  const [studentImages, setStudentImages] = useState<UploadedImage[]>([]);
+  const [tasks, setTasks] = useState<TaskSubmission[]>(() => [
+    { id: "task-1", label: "Task 1", taskNote: "", files: [] },
+  ]);
   const [markingSchemeImages, setMarkingSchemeImages] = useState<UploadedImage[]>([]);
   const [dataFileImages, setDataFileImages] = useState<UploadedImage[]>([]);
-  const [taskNote, setTaskNote] = useState("");
+  const [globalNote, setGlobalNote] = useState("");
   const [roastLevel, setRoastLevel] = useState<RoastLevel>("medium");
 
-  const [report, setReport] = useState<GradingReport | null>(null);
+  const [gradedEntries, setGradedEntries] = useState<GradedTaskEntry[]>([]);
+  const [activeTaskId, setActiveTaskId] = useState<string>("");
+  const [isDemoMode, setIsDemoMode] = useState(false);
   const [isGrading, setIsGrading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -58,10 +75,33 @@ export default function HomePage() {
 
   const t = getUiCopy(language);
 
-  const totalRawKb =
-    studentImages.reduce((acc, f) => acc + f.sizeKb, 0) +
+  const sharedRawKb =
     markingSchemeImages.reduce((acc, f) => acc + f.sizeKb, 0) +
     dataFileImages.reduce((acc, f) => acc + f.sizeKb, 0);
+
+  const tasksWithFiles = tasks.filter((item) => item.files.length > 0);
+  const maxRequestRawKb =
+    tasksWithFiles.length > 0
+      ? Math.max(
+          ...tasksWithFiles.map(
+            (item) =>
+              item.files.reduce((sum, f) => sum + f.sizeKb, 0) + sharedRawKb
+          )
+        )
+      : sharedRawKb;
+
+  const totalFileCount =
+    tasks.reduce((sum, item) => sum + item.files.length, 0) +
+    markingSchemeImages.length +
+    dataFileImages.length;
+
+  const gradedMap: Record<string, GradedTaskEntry | undefined> = {};
+  gradedEntries.forEach((entry) => {
+    gradedMap[entry.taskId] = entry;
+  });
+
+  const activeEntry =
+    gradedEntries.find((e) => e.taskId === activeTaskId) ?? gradedEntries[0];
 
   function scrollToReportOnMobile() {
     if (typeof window !== "undefined" && window.innerWidth < 980) {
@@ -125,6 +165,15 @@ export default function HomePage() {
     };
   }, []);
 
+  function buildDemoEntries(lang: AppLanguage, level: RoastLevel): GradedTaskEntry[] {
+    return getMultiTaskDemoReports(lang, level).map((item) => ({
+      taskId: item.taskId,
+      taskLabel: item.taskLabel,
+      status: "done",
+      report: item.report,
+    }));
+  }
+
   function handleLanguageSwitch(nextLang: AppLanguage) {
     setLanguage(nextLang);
     try {
@@ -132,8 +181,8 @@ export default function HomePage() {
     } catch {
       // Ignore storage errors
     }
-    if (report?.isDemo) {
-      setReport(getDemoReport(nextLang, roastLevel));
+    if (isDemoMode) {
+      setGradedEntries(buildDemoEntries(nextLang, roastLevel));
     }
   }
 
@@ -155,105 +204,196 @@ export default function HomePage() {
   function handleLoadDemo(level: RoastLevel = roastLevel) {
     setErrorMessage(null);
     setRoastLevel(level);
-    setReport(getDemoReport(language, level));
+    setIsDemoMode(true);
+    const entries = buildDemoEntries(language, level);
+    setGradedEntries(entries);
+    setActiveTaskId(entries[0]?.taskId ?? "");
     scrollToReportOnMobile();
   }
 
   function handleRoastChange(nextLevel: RoastLevel) {
     setRoastLevel(nextLevel);
-    if (report?.isDemo) {
-      setReport(getDemoReport(language, nextLevel));
+    if (isDemoMode) {
+      setGradedEntries(buildDemoEntries(language, nextLevel));
     }
   }
 
+  function handleAddTask() {
+    setTasks((prev) => [...prev, createInitialTask(prev.length + 1)]);
+  }
+
+  function handleRemoveTask(taskId: string) {
+    setTasks((prev) => (prev.length > 1 ? prev.filter((item) => item.id !== taskId) : prev));
+  }
+
   function handleResetAll() {
-    setStudentImages([]);
+    setTasks([{ id: "task-1", label: "Task 1", taskNote: "", files: [] }]);
     setMarkingSchemeImages([]);
     setDataFileImages([]);
-    setTaskNote("");
-    setReport(null);
+    setGlobalNote("");
+    setGradedEntries([]);
+    setActiveTaskId("");
+    setIsDemoMode(false);
     setErrorMessage(null);
   }
 
+  async function gradeSingleTask(task: TaskSubmission): Promise<GradingReport> {
+    const taskRawKb = task.files.reduce((sum, f) => sum + f.sizeKb, 0) + sharedRawKb;
+    if (taskRawKb > MAX_TOTAL_RAW_KB) {
+      throw new Error(t.taskPayloadTooLargeErr(task.label || "Task", formatFileSize(taskRawKb)));
+    }
+
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (apiKey.trim()) {
+      headers["x-gemini-api-key"] = apiKey.trim();
+    }
+
+    const combinedNote = [globalNote.trim(), task.taskNote.trim()]
+      .filter(Boolean)
+      .join("\n");
+
+    const res = await fetch("/api/grade", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        roastLevel,
+        language,
+        model,
+        taskLabel: task.label.trim() || undefined,
+        taskNote: combinedNote || undefined,
+        studentImages: task.files.map((img) => ({
+          base64: stripDataUrlPrefix(img.dataUrl),
+          mimeType: img.mimeType,
+          name: img.name,
+        })),
+        markingSchemeImages: markingSchemeImages.map((img) => ({
+          base64: stripDataUrlPrefix(img.dataUrl),
+          mimeType: img.mimeType,
+          name: img.name,
+        })),
+        dataFileImages: dataFileImages.map((img) => ({
+          base64: stripDataUrlPrefix(img.dataUrl),
+          mimeType: img.mimeType,
+          name: img.name,
+        })),
+      }),
+    });
+
+    if (res.status === 413) {
+      throw new Error(t.taskPayloadTooLargeErr(task.label || "Task", formatFileSize(taskRawKb)));
+    }
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(
+        data.error ||
+          (language === "en"
+            ? "Grading request failed. Please try again."
+            : "批改請求失敗，請稍後再試。")
+      );
+    }
+
+    return data.report as GradingReport;
+  }
+
   async function handleStartGrading() {
-    if (studentImages.length === 0) {
+    if (tasksWithFiles.length === 0) {
       setErrorMessage(t.missingStudentErr);
       return;
     }
 
-    if (totalRawKb > MAX_TOTAL_RAW_KB) {
-      setErrorMessage(t.payloadTooLargeErr(formatFileSize(totalRawKb)));
+    const oversized = tasksWithFiles.find(
+      (item) => item.files.reduce((sum, f) => sum + f.sizeKb, 0) + sharedRawKb > MAX_TOTAL_RAW_KB
+    );
+    if (oversized) {
+      const used = oversized.files.reduce((sum, f) => sum + f.sizeKb, 0) + sharedRawKb;
+      setErrorMessage(t.taskPayloadTooLargeErr(oversized.label || "Task", formatFileSize(used)));
       return;
     }
 
     setErrorMessage(null);
+    setIsDemoMode(false);
     setIsGrading(true);
 
-    try {
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-      };
-      if (apiKey.trim()) {
-        headers["x-gemini-api-key"] = apiKey.trim();
-      }
+    const initialEntries: GradedTaskEntry[] = tasksWithFiles.map((task, idx) => ({
+      taskId: task.id,
+      taskLabel: task.label.trim() || t.taskDefaultName(idx + 1),
+      status: idx === 0 ? "grading" : "idle",
+    }));
 
-      const res = await fetch("/api/grade", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          roastLevel,
-          language,
-          model,
-          taskNote,
-          studentImages: studentImages.map((img) => ({
-            base64: stripDataUrlPrefix(img.dataUrl),
-            mimeType: img.mimeType,
-            name: img.name,
-          })),
-          markingSchemeImages: markingSchemeImages.map((img) => ({
-            base64: stripDataUrlPrefix(img.dataUrl),
-            mimeType: img.mimeType,
-            name: img.name,
-          })),
-          dataFileImages: dataFileImages.map((img) => ({
-            base64: stripDataUrlPrefix(img.dataUrl),
-            mimeType: img.mimeType,
-            name: img.name,
-          })),
-        }),
-      });
+    setGradedEntries(initialEntries);
+    setActiveTaskId(initialEntries[0].taskId);
+    scrollToReportOnMobile();
 
-      if (res.status === 413) {
-        throw new Error(t.payloadTooLargeErr(formatFileSize(totalRawKb)));
-      }
+    for (let i = 0; i < tasksWithFiles.length; i++) {
+      const task = tasksWithFiles[i];
+      setGradedEntries((prev) =>
+        prev.map((entry) =>
+          entry.taskId === task.id ? { ...entry, status: "grading", error: undefined } : entry
+        )
+      );
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(
-          data.error ||
-            (language === "en"
-              ? "Grading request failed. Please try again."
-              : "批改請求失敗，請稍後再試。")
+      try {
+        const report = await gradeSingleTask(task);
+        setGradedEntries((prev) =>
+          prev.map((entry) =>
+            entry.taskId === task.id ? { ...entry, status: "done", report } : entry
+          )
+        );
+      } catch (err) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : language === "en"
+              ? "Grading failed — check your connection or API Key settings."
+              : "批改失敗，請檢查網絡或 API Key 設定。";
+        setGradedEntries((prev) =>
+          prev.map((entry) =>
+            entry.taskId === task.id ? { ...entry, status: "error", error: msg } : entry
+          )
         );
       }
+    }
 
-      setReport(data.report as GradingReport);
-      scrollToReportOnMobile();
+    setIsGrading(false);
+  }
+
+  async function handleRetryTask(taskId: string) {
+    const task = tasks.find((item) => item.id === taskId);
+    if (!task || task.files.length === 0) return;
+
+    setIsGrading(true);
+    setGradedEntries((prev) =>
+      prev.map((entry) =>
+        entry.taskId === taskId ? { ...entry, status: "grading", error: undefined } : entry
+      )
+    );
+
+    try {
+      const report = await gradeSingleTask(task);
+      setGradedEntries((prev) =>
+        prev.map((entry) =>
+          entry.taskId === taskId ? { ...entry, status: "done", report } : entry
+        )
+      );
     } catch (err) {
-      setErrorMessage(
+      const msg =
         err instanceof Error
           ? err.message
           : language === "en"
-            ? "Grading failed — check your connection or API Key settings."
-            : "批改失敗，請檢查網絡或 API Key 設定。"
+            ? "Retry failed — please check your connection or API Key."
+            : "重試失敗，請檢查網絡或 API Key。";
+      setGradedEntries((prev) =>
+        prev.map((entry) =>
+          entry.taskId === taskId ? { ...entry, status: "error", error: msg } : entry
+        )
       );
     } finally {
       setIsGrading(false);
     }
   }
-
-  const totalPhotoCount =
-    studentImages.length + markingSchemeImages.length + dataFileImages.length;
 
   return (
     <>
@@ -317,7 +457,7 @@ export default function HomePage() {
             <p>{t.introDesc}</p>
           </div>
           <div className="intro-demo-group">
-            {totalPhotoCount > 0 && (
+            {(totalFileCount > 0 || tasks.length > 1 || gradedEntries.length > 0) && (
               <button type="button" className="icon-btn" onClick={handleResetAll}>
                 <Trash2 size={14} />
                 <span>{t.resetBtn}</span>
@@ -327,18 +467,39 @@ export default function HomePage() {
         </section>
 
         <div className="workspace-grid">
-          {/* Left Column: Photo Uploads & Roast Controls */}
+          {/* Left Column: Multi-Task Student Uploads + Shared Resources & Roast Controls */}
           <div className="left-column">
-            <ImageUploadTray
+            <TaskSubmissionsSection
               language={language}
-              stepNumber="1"
-              title={t.step1Title}
-              subtitle={t.step1Sub}
-              required
-              images={studentImages}
-              onAddImages={(imgs) => setStudentImages((prev) => [...prev, ...imgs])}
-              onRemoveImage={(id) =>
-                setStudentImages((prev) => prev.filter((img) => img.id !== id))
+              tasks={tasks}
+              gradedMap={gradedMap}
+              onAddTask={handleAddTask}
+              onRemoveTask={handleRemoveTask}
+              onUpdateTaskLabel={(taskId, label) =>
+                setTasks((prev) =>
+                  prev.map((item) => (item.id === taskId ? { ...item, label } : item))
+                )
+              }
+              onUpdateTaskNote={(taskId, taskNote) =>
+                setTasks((prev) =>
+                  prev.map((item) => (item.id === taskId ? { ...item, taskNote } : item))
+                )
+              }
+              onAddFiles={(taskId, files) =>
+                setTasks((prev) =>
+                  prev.map((item) =>
+                    item.id === taskId ? { ...item, files: [...item.files, ...files] } : item
+                  )
+                )
+              }
+              onRemoveFile={(taskId, fileId) =>
+                setTasks((prev) =>
+                  prev.map((item) =>
+                    item.id === taskId
+                      ? { ...item, files: item.files.filter((f) => f.id !== fileId) }
+                      : item
+                  )
+                )
               }
             />
 
@@ -346,7 +507,7 @@ export default function HomePage() {
               language={language}
               stepNumber="2"
               title={t.step2Title}
-              subtitle={t.step2Sub}
+              subtitle={tasks.length > 1 ? t.step2SharedSub : t.step2Sub}
               images={markingSchemeImages}
               onAddImages={(imgs) => setMarkingSchemeImages((prev) => [...prev, ...imgs])}
               onRemoveImage={(id) =>
@@ -358,7 +519,7 @@ export default function HomePage() {
               language={language}
               stepNumber="3"
               title={t.step3Title}
-              subtitle={t.step3Sub}
+              subtitle={tasks.length > 1 ? t.step3SharedSub : t.step3Sub}
               images={dataFileImages}
               onAddImages={(imgs) => setDataFileImages((prev) => [...prev, ...imgs])}
               onRemoveImage={(id) =>
@@ -380,8 +541,8 @@ export default function HomePage() {
                 id="task-note-input"
                 className="note-input"
                 placeholder={t.step4Placeholder}
-                value={taskNote}
-                onChange={(e) => setTaskNote(e.target.value)}
+                value={globalNote}
+                onChange={(e) => setGlobalNote(e.target.value)}
               />
             </section>
 
@@ -398,11 +559,13 @@ export default function HomePage() {
               </div>
             )}
 
-            {totalPhotoCount > 0 && (
+            {totalFileCount > 0 && (
               <div
-                className={`size-meter ${totalRawKb > MAX_TOTAL_RAW_KB ? "size-meter-over" : ""}`}
+                className={`size-meter ${maxRequestRawKb > MAX_TOTAL_RAW_KB ? "size-meter-over" : ""}`}
               >
-                {t.sizeSummary(formatFileSize(totalRawKb))}
+                {tasksWithFiles.length > 1
+                  ? t.sizeSummaryMulti(formatFileSize(maxRequestRawKb))
+                  : t.sizeSummary(formatFileSize(maxRequestRawKb))}
               </div>
             )}
 
@@ -421,28 +584,65 @@ export default function HomePage() {
               ) : (
                 <>
                   <PenLine size={19} />
-                  <span>{t.gradeBtnIdle(totalPhotoCount)}</span>
+                  <span>
+                    {t.gradeMultiBtnIdle(Math.max(1, tasksWithFiles.length), totalFileCount)}
+                  </span>
                 </>
               )}
             </button>
           </div>
 
-          {/* Right Column: Grading Report or Ready State */}
+          {/* Right Column: Multi-Task Scoreboard + Active Grading Report */}
           <div ref={reportAnchorRef} className="right-column" style={{ scrollMarginTop: 84 }}>
-            {isGrading ? (
-              <section className="empty-report-card">
-                <div className="empty-stamp">
-                  <Loader2 size={32} className="loading-spinner" />
-                </div>
-                <h3>{t.loadingTitle}</h3>
-                <p>{t.loadingDesc}</p>
-              </section>
-            ) : report ? (
-              <GradingReportView
-                language={language}
-                report={report}
-                onDemoSwitchRoast={handleRoastChange}
-              />
+            {gradedEntries.length > 0 ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
+                {gradedEntries.length > 1 && (
+                  <MultiTaskReportHeader
+                    language={language}
+                    entries={gradedEntries}
+                    activeTaskId={activeEntry?.taskId ?? ""}
+                    onSelectTask={setActiveTaskId}
+                    onRetryTask={isDemoMode ? undefined : handleRetryTask}
+                  />
+                )}
+
+                {activeEntry?.status === "done" && activeEntry.report ? (
+                  <GradingReportView
+                    key={activeEntry.taskId}
+                    language={language}
+                    report={activeEntry.report}
+                    onDemoSwitchRoast={isDemoMode ? handleRoastChange : undefined}
+                  />
+                ) : activeEntry?.status === "error" && gradedEntries.length === 1 ? (
+                  <section className="empty-report-card">
+                    <div className="empty-stamp">
+                      <AlertCircle size={32} />
+                    </div>
+                    <h3>{language === "en" ? "Grading Interrupted" : "批改中斷咗"}</h3>
+                    <p>{activeEntry.error}</p>
+                    <button
+                      type="button"
+                      className="icon-btn icon-btn-accent"
+                      style={{ padding: "10px 16px", fontWeight: 700 }}
+                      onClick={() => handleRetryTask(activeEntry.taskId)}
+                    >
+                      <span>{t.retryTaskBtn}</span>
+                    </button>
+                  </section>
+                ) : activeEntry?.status === "error" ? null : (
+                  <section className="empty-report-card">
+                    <div className="empty-stamp">
+                      <Loader2 size={32} className="loading-spinner" />
+                    </div>
+                    <h3>
+                      {activeEntry?.status === "grading"
+                        ? `${activeEntry.taskLabel} · ${t.taskGradingText}`
+                        : `${activeEntry?.taskLabel ?? ""} · ${t.taskPendingText}`}
+                    </h3>
+                    <p>{t.loadingDesc}</p>
+                  </section>
+                )}
+              </div>
             ) : (
               <section className="empty-report-card">
                 <div className="empty-stamp">

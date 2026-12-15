@@ -121,7 +121,25 @@ export interface GradeApiRequest {
   language?: AppLanguage;
   model?: GeminiModelId;
   taskNote?: string;
+  taskLabel?: string;
   studentImages: Array<{ base64: string; mimeType: string; name?: string }>;
   markingSchemeImages: Array<{ base64: string; mimeType: string; name?: string }>;
   dataFileImages: Array<{ base64: string; mimeType: string; name?: string }>;
+}
+
+export interface TaskSubmission {
+  id: string;
+  label: string;
+  taskNote: string;
+  files: UploadedImage[];
+}
+
+export type TaskGradeStatus = "idle" | "grading" | "done" | "error";
+
+export interface GradedTaskEntry {
+  taskId: string;
+  taskLabel: string;
+  status: TaskGradeStatus;
+  report?: GradingReport;
+  error?: string;
 }

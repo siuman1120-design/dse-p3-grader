@@ -801,3 +801,273 @@ export const DEMO_REPORTS: Record<RoastLevel, GradingReport> = {
 export function getDemoReport(language: AppLanguage, roastLevel: RoastLevel): GradingReport {
   return language === "en" ? DEMO_REPORTS_EN[roastLevel] : DEMO_REPORTS[roastLevel];
 }
+
+function buildTask9Demo(language: AppLanguage, roastLevel: RoastLevel): GradingReport {
+  if (language === "en") {
+    const headlines: Record<RoastLevel, string> = {
+      mild: "Way stronger than Task 8—like you finally plugged your brain into fast-charge!",
+      medium: "Okay, THIS is more like it—you actually read the email chain this time (mostly)!",
+      spicy: "Who swapped your pen between Task 8 and Task 9?! Still tripped over the sign-off, though!",
+    };
+    const verdicts: Record<RoastLevel, string> = {
+      mild: "Big bounce-back on Task 9! You caught the sponsor's dietary request and the updated bus pickup time cleanly. Only tiny blemish: you forgot to apologize for the delayed reply and wrote 'Dear Ms. Wong' with 'Yours faithfully'—swap that to 'Yours sincerely' and this is a clean Band 5!",
+      medium: "Plot twist: you actually woke up for Task 9! Nailed the sponsor logistics and vegetarian menu requirement with solid paraphrasing. Docked a mark because you forgot the apology for replying late (classic Data File trap) and paired 'Dear Ms. Wong' with 'Yours faithfully'—she literally gave you her name!",
+      spicy: "Hold on—did your twin brother write Task 9 while you took a nap?! You actually read the Data File properly and wrote real English! My only meltdown: you addressed Ms. Wong by name and STILL signed off 'Yours faithfully' like she's an anonymous mystery stranger. Fix that plus the late-reply apology and you're cruising into 5*!",
+    };
+
+    return {
+      isDemo: true,
+      language: "en",
+      roastLevel,
+      meta: {
+        taskTitle: "Part B2 Task 9: Formal Email to Event Sponsor (Ms. Wong)",
+        partTrack: "Part B2",
+        detectedTextType: "Formal Email",
+        targetAudience: "Ms. Wong (GreenStep HK Partnership Manager)",
+        estimatedDseLevel: "Level 4+ (one sign-off away from Level 5!)",
+        wordCountEstimate: 174,
+        handwritingRoast: "Much tidier than Task 8—looks like you took a deep breath and stopped racing the clock.",
+      },
+      roastHeadline: headlines[roastLevel],
+      overallVerdict: verdicts[roastLevel],
+      topPriorityFix:
+        "Memorize the golden rule: Know the name (Dear Ms. Wong) → 'Yours sincerely'. Don't know the name (Dear Sir/Madam) → 'Yours faithfully'!",
+      totalScore: 14,
+      totalMax: 18,
+      scores: {
+        taskCompletion: {
+          score: 7,
+          max: 9,
+          summaryRoast:
+            "7/9 is a serious comeback—caught the tricky bus time update and dietary notes, just missed the polite apology for replying 3 days late.",
+          points: [
+            {
+              point: "Confirm GreenStep HK's workshop slot (16 April, 2:30–4:00 pm, Room 204)",
+              status: "hit",
+              dataFileRef: "Data File p.8 Schedule Table",
+              comment: "Exact date, time, and room number—zero slips.",
+              howToFix: "Banked full mark—keep doing this!",
+            },
+            {
+              point: "Apologize sincerely for the 3-day delayed response due to exam week",
+              status: "missed",
+              dataFileRef: "Data File p.8 Principal's Sticky Note",
+              comment: "Left Ms. Wong on read for 3 days and didn't even say sorry—bold move for asking for sponsorship!",
+              howToFix: "Open with: 'Please accept our sincere apologies for the delayed response owing to our mid-term examination period.'",
+            },
+            {
+              point: "Confirm 12 vegetarian lunch packs & updated 1:45 pm shuttle pickup at Gate B",
+              status: "hit",
+              dataFileRef: "Data File p.9 Logistics Email + Audio Note",
+              comment: "Caught BOTH the dietary request and the updated Gate B pickup—elite Data File listening!",
+              howToFix: "Already full marks; nicely integrated.",
+            },
+            {
+              point: "Attach campus map & request sponsor logo in PNG format by 4 April",
+              status: "partial",
+              dataFileRef: "Data File p.9 Publicity Checklist",
+              comment: "Asked for the logo by 4 April, but forgot to mention the PNG format and the attached campus map.",
+              howToFix: "Add: 'Please find the campus map attached, and kindly send us your high-resolution PNG logo by 4 April.'",
+            },
+          ],
+        },
+        language: {
+          score: 4,
+          max: 5,
+          summaryRoast:
+            "Crisp, natural English with genuine paraphrasing—way fewer Chinglish jump scares than Task 8!",
+          liftingAlert: "Minimal lifting! You successfully rewrote the schedule and dietary requirements in your own words.",
+          corrections: [
+            {
+              original: "We look forward to see you at our school.",
+              revised: "We look forward to welcoming you to our school.",
+              category: "Gerund After 'look forward to'",
+              roastExplanation:
+                "'Look forward to' ALWAYS takes -ing ('seeing' / 'welcoming'). Never 'to see'—that's the #1 sign-off trap in HKDSE!",
+            },
+            {
+              original: "Please kindly reply me as soon as possible.",
+              revised: "I would appreciate it if you could reply at your earliest convenience.",
+              category: "Transitive Verb + Register",
+              roastExplanation:
+                "'Reply' needs 'to' ('reply to me'), and 'please kindly' is redundant. 'At your earliest convenience' sounds genuinely executive.",
+            },
+          ],
+        },
+        coherence: {
+          score: 2,
+          max: 2,
+          summaryRoast:
+            "Logical email flow from confirmation → logistics → action items. Smooth and effortless to read—2/2!",
+          tips: [
+            "Keep grouping action items cleanly into the final paragraph so busy recipients know exactly what to send back.",
+          ],
+        },
+        appropriacy: {
+          score: 1,
+          max: 2,
+          summaryRoast:
+            "Great Subject line and polite register, then tripped at the finish line by pairing 'Dear Ms. Wong' with 'Yours faithfully'!",
+          detectedFormat: "Formal Email (mismatched complimentary close)",
+          expectedFormat: "Formal Email (Subject + Dear Ms. Wong + Yours sincerely)",
+          toneCheck: "Warm, courteous, and professional throughout",
+          formatChecklist: [
+            { item: "Clear Email Subject Line", passed: true, note: "Specific and informative subject line—spot on." },
+            { item: "Named Salutation (Dear Ms. Wong)", passed: true, note: "Addressed the sponsor properly by surname." },
+            { item: "Matching Sign-Off (Yours sincerely)", passed: false, note: "You wrote 'Yours faithfully' after using her name! Name known = 'Yours sincerely'." },
+          ],
+        },
+      },
+      upgradedSample: {
+        weakOriginal:
+          "Please kindly reply me as soon as possible and send your logo before 4 April. We look forward to see you at our school. Yours faithfully, Chris Chan",
+        bandFiveDoubleStarRewrite:
+          "For your convenience, a campus map is attached. I would be grateful if you could forward your organization's logo in PNG format by 4 April. Please accept our apologies once again for the delayed reply, and we look forward to welcoming you to our campus. Yours sincerely, Chris Chan",
+        whyItWorks:
+          "Fixes every single slip in 3 sentences: adds the missing campus map & PNG detail, replaces 'look forward to see' with 'look forward to welcoming', removes redundant 'please kindly', and nails 'Yours sincerely'!",
+      },
+    };
+  }
+
+  const headlinesZh: Record<RoastLevel, string> = {
+    mild: "Task 9 明顯醒神過 Task 8 好多——好似終於幫個腦叉返滿電咁！",
+    medium: "嘩，呢份先似返個中六生呀嘛！可惜最尾個落款又臨門撻 Q！",
+    spicy: "老實講，Task 8 同 Task 9 中間你係咪搵咗孖生細佬代筆？點知最尾簽名又炒車！",
+  };
+  const verdictsZh: Record<RoastLevel, string> = {
+    mild: "Task 9 進步好大！贊助商素食飯盒同改咗時間嘅接駁巴細節你都捉得準，英文轉字亦自然好多。唯一美中不足係漏咗為遲覆電郵致歉，同埋稱呼咗 Ms. Wong 卻落款寫 Yours faithfully——改返 Yours sincerely 就穩坐 Level 5 喇！",
+    medium: "有驚喜喎同學！呢份終於肯打開對眼睇晒 Data File，接駁巴改去 B 閘同素食安排一滴不漏，仲識自己 paraphrase！扣分位得兩個：已讀不回人哋三日竟然冇講對唔住，加上明明寫咗 Dear Ms. Wong 卻簽 Yours faithfully，當咗人家係無名氏呀？",
+    spicy: "你係咪做完 Task 8 突然開竅？呢份電郵無論內容定英文流暢度都高兩班！係偏偏最後兩秒臨門一腳踢飛——寫明 Dear Ms. Wong 仲簽 Yours faithfully，考評局見到真係會替 Ms. Wong 覺得委屈；再補返句遲覆致歉，呢份隨時掂到 5*！",
+  };
+
+  return {
+    isDemo: true,
+    language: "zh",
+    roastLevel,
+    meta: {
+      taskTitle: "Part B2 Task 9: Formal Email to Event Sponsor (Ms. Wong)",
+      partTrack: "Part B2",
+      detectedTextType: "Formal Email（正式電郵）",
+      targetAudience: "GreenStep HK 贊助商代表 Ms. Wong",
+      estimatedDseLevel: "Level 4+（差個落款就掂到 Level 5！）",
+      wordCountEstimate: 174,
+      handwritingRoast: "字體比 Task 8 工整好多，睇得出寫到呢份心定返落嚟。",
+    },
+    roastHeadline: headlinesZh[roastLevel],
+    overallVerdict: verdictsZh[roastLevel],
+    topPriorityFix:
+      "記死呢條鐵律：知對方姓氏（Dear Ms. Wong）必配 Yours sincerely；唔知姓氏（Dear Sir/Madam）先配 Yours faithfully！",
+    totalScore: 14,
+    totalMax: 18,
+    scores: {
+      taskCompletion: {
+        score: 7,
+        max: 9,
+        summaryRoast:
+          "九分攞七分，比 Task 8 大翻身！連最伏嘅 B 閘接駁巴同素食要求都捉到，係漏咗為遲覆三日講句唔好意思。",
+        points: [
+          {
+            point: "確認工作坊時段（4 月 16 日下午 2:30–4:00，204 室）",
+            status: "hit",
+            dataFileRef: "Data File p.8 活動時間表",
+            comment: "日期、時間、房號完全準確，穩穩陣陣。",
+            howToFix: "滿分點，保持水準！",
+          },
+          {
+            point: "就因考試周遲覆三日向贊助商致歉",
+            status: "missed",
+            dataFileRef: "Data File p.8 校長便利貼",
+            comment: "拖咗贊助商三日先覆，開頭一句 sorry 都冇，問人贊助唔可以咁高冷㗎！",
+            howToFix: "開頭補一句：'Please accept our sincere apologies for the delayed response owing to our mid-term examination period.'",
+          },
+          {
+            point: "確認準備 12 份素食餐盒及改於下午 1:45 B 閘接駁車接送",
+            status: "hit",
+            dataFileRef: "Data File p.9 物流電郵 + 錄音筆記",
+            comment: "兩個隱藏更新都俾你捉齊晒，抵讚！",
+            howToFix: "已經攞足滿分，整合得非常自然。",
+          },
+          {
+            point: "附上校園地圖並請對方於 4 月 4 日前提供 PNG 格式標誌",
+            status: "partial",
+            dataFileRef: "Data File p.9 宣傳清單",
+            comment: "記得問佢攞 Logo 同寫 4 月 4 日，但漏咗講明要 PNG 檔同附上校園地圖。",
+            howToFix: "補返：'Please find the campus map attached, and kindly send us your high-resolution PNG logo by 4 April.'",
+          },
+        ],
+      },
+      language: {
+        score: 4,
+        max: 5,
+        summaryRoast:
+          "英文自然流暢好多，仲識用自己字眼轉寫資料，四分實至名歸！執走最後兩個經典文法位就掂到 5 分。",
+        liftingAlert: "幾乎零照抄！你有將時間表同餐飲要求轉成自己句子，非常抵讚。",
+        corrections: [
+          {
+            original: "We look forward to see you at our school.",
+            revised: "We look forward to welcoming you to our school.",
+            category: "look forward to + ing 鐵律",
+            roastExplanation:
+              "'look forward to' 後面一定要跟 -ing（seeing / welcoming），寫 'to see' 係 DSE 最常見嘅臨門扣分位！",
+          },
+          {
+            original: "Please kindly reply me as soon as possible.",
+            revised: "I would appreciate it if you could reply at your earliest convenience.",
+            category: "及物動詞 + 禮貌語氣",
+            roastExplanation:
+              "'reply' 要加 'to'（reply to me），而且 'please kindly' 意思重複；轉用 'at your earliest convenience' 即刻專業十倍。",
+          },
+        ],
+      },
+      coherence: {
+        score: 2,
+        max: 2,
+        summaryRoast:
+          "由確認活動 → 物流安排 → 跟進事項，段落推進順暢清晰，兩分滿分！",
+        tips: [
+          "繼續將需要對方跟進嘅行動放喺最後一段，令收信人一眼睇明要交乜。",
+        ],
+      },
+      appropriacy: {
+        score: 1,
+        max: 2,
+        summaryRoast:
+          "Subject Line 同禮貌語氣都做得靚，偏偏稱呼 Dear Ms. Wong 卻簽 Yours faithfully，俾自己絆倒喺終點線前！",
+        detectedFormat: "正式電郵（稱呼與落款唔配對）",
+        expectedFormat: "Formal Email（Subject + Dear Ms. Wong + Yours sincerely）",
+        toneCheck: "禮貌得體、專業誠懇",
+        formatChecklist: [
+          { item: "清晰電郵主旨 (Subject Line)", passed: true, note: "一針見血交代活動名稱，做得好。" },
+          { item: "準確稱呼收件人 (Dear Ms. Wong)", passed: true, note: "有禮貌用對方姓氏稱呼。" },
+          { item: "正確配對落款 (Yours sincerely)", passed: false, note: "知對方姓氏要寫 Yours sincerely，寫 Yours faithfully 即扣 1 分！" },
+        ],
+      },
+    },
+    upgradedSample: {
+      weakOriginal:
+        "Please kindly reply me as soon as possible and send your logo before 4 April. We look forward to see you at our school. Yours faithfully, Chris Chan",
+      bandFiveDoubleStarRewrite:
+        "For your convenience, a campus map is attached. I would be grateful if you could forward your organization's logo in PNG format by 4 April. Please accept our apologies once again for the delayed reply, and we look forward to welcoming you to our campus. Yours sincerely, Chris Chan",
+      whyItWorks:
+        "三句一次過執齊四個位：① 補返校園地圖同 PNG 格式分；② 修正 'look forward to welcoming'；③ 走咗重複嘅 'please kindly'；④ 落款改啱 'Yours sincerely'，穩奪 5**！",
+    },
+  };
+}
+
+export function getMultiTaskDemoReports(
+  language: AppLanguage,
+  roastLevel: RoastLevel
+): Array<{ taskId: string; taskLabel: string; report: GradingReport }> {
+  return [
+    {
+      taskId: "demo-task-8",
+      taskLabel: "Task 8 · Proposal",
+      report: getDemoReport(language, roastLevel),
+    },
+    {
+      taskId: "demo-task-9",
+      taskLabel: "Task 9 · Formal Email",
+      report: buildTask9Demo(language, roastLevel),
+    },
+  ];
+}

@@ -117,6 +117,34 @@ export const UI_COPY = {
     apiKeyHintPost: "環境變數即可。",
     cancelBtn: "取消",
     saveBtn: "儲存設定",
+    // Multi-task strings
+    multiTaskHeader: "學生作答（支援一次改多份 Task）",
+    multiTaskSub: "可新增 Task 8 / 9 / 10（或多位學生），自動共用下方嘅 Marking Scheme 同 Data File",
+    addTaskBtn: "新增多一份 Task",
+    taskDefaultName: (n: number) => `Task ${n}`,
+    taskLabelPlaceholder: "任務名稱（例如 Task 8 Proposal / 學生名）",
+    taskNotePlaceholder: "選填備註：例如「呢份係 Part B2 Task 9 Formal Email，限 200 字」",
+    removeTaskAria: "移除此任務",
+    sharedTag: "全卷共用",
+    step2SharedSub: "影相或上載 Marking Scheme PDF（所有 Task 自動共用）",
+    step3SharedSub: "影相或上載成份 Data File PDF（所有 Task 自動共用）",
+    gradeMultiBtnIdle: (taskCount: number, fileCount: number) =>
+      taskCount > 1
+        ? `一次過毒舌批改 ${taskCount} 份 Task（共 ${fileCount} 個檔案）`
+        : `開始毒舌紅筆批改${fileCount > 0 ? `（共 ${fileCount} 個檔案）` : ""}`,
+    gradingProgressBanner: (done: number, total: number, currentLabel: string) =>
+      `正在批改第 ${Math.min(done + 1, total)} / ${total} 份：${currentLabel}（已完成 ${done} 份，可邊睇邊等！）`,
+    multiScoreboardTitle: "全卷多題總成績單",
+    multiScoreboardCount: (done: number, total: number) => `已完成 ${done} / ${total} 份 Task`,
+    copyAllTasksBtn: "複製全卷總評",
+    copiedAllTasksBtn: "已複製全卷總評",
+    retryTaskBtn: "重試批改呢份",
+    taskPendingText: "排隊批改中...",
+    taskGradingText: "阿Sir 拎緊紅筆改緊呢份...",
+    taskPayloadTooLargeErr: (taskLabel: string, used: string) =>
+      `「${taskLabel}」連同共用資料總大細為 ${used}，超過單次上限（約 3.2 MB）。請壓縮較大嘅 PDF 或減少頁數。`,
+    sizeSummaryMulti: (maxUsed: string) =>
+      `單次最大請求大細：${maxUsed} / 3.2 MB（每份 Task 獨立送出，唔怕爆上限）`,
   },
   en: {
     brandTitle: "Red-Pen Sir",
@@ -126,7 +154,7 @@ export const UI_COPY = {
     settingsUnconfigured: "Set API Key",
     introTitle: "Snap photos or upload PDFs — get roasted into Band 5** in 30s",
     introDesc:
-      "Built for HKDSE English Paper 3 Part B: supports camera photos AND native PDF uploads for scripts, Marking Schemes & Data Files. Audits every Content Point, torches Chinglish & lifting, checks Format & Tone — strictly zero-profanity.",
+      "Built for HKDSE English Paper 3 Part B: supports camera photos AND native PDF uploads for multiple tasks (e.g. Tasks 8–10), Marking Schemes & Data Files. Audits every Content Point, torches Chinglish & lifting, checks Format & Tone — strictly zero-profanity.",
     resetBtn: "Clear All",
     step1Title: "Student Script (Writing Task)",
     step1Sub: "Snap handwritten pages or upload a PDF (multi-file supported)",
@@ -149,7 +177,7 @@ export const UI_COPY = {
     roastSub: "Savage, relatable Hong Kong examiner banter — 100% profanity-free",
     roastZeroSwear: "Zero Profanity",
     roastSamplePrefix: "Vibe preview: ",
-    missingStudentErr: "Upload at least 1 photo or PDF of the Student Script first — I can't roast thin air!",
+    missingStudentErr: "Upload at least 1 photo or PDF of a Student Script first — I can't roast thin air!",
     payloadTooLargeErr: (used: string) =>
       `Combined upload size is ${used}, over the 3.2 MB cap (Vercel 4.5 MB request limit). Please compress large PDFs or upload only the relevant pages.`,
     sizeSummary: (used: string) => `Total upload size: ${used} / 3.2 MB (Photos + PDFs supported)`,
@@ -161,16 +189,16 @@ export const UI_COPY = {
       "Gemini Vision is reading your handwriting and every page of your PDFs, cross-checking Marking Scheme points, and hunting Data File traps. Takes about 10–30 seconds — hang tight!",
     emptyTitle: "Hand in your paper — the red pen is ready.",
     emptyDesc:
-      "Snap photos or upload PDFs of your Paper 3 script, Marking Scheme, and Data File on the left, pick your spice level, and get a full HKDSE audit. No files handy? Try the realistic Demo below.",
+      "Snap photos or upload PDFs for one or multiple Paper 3 tasks (e.g. Tasks 8, 9 & 10) plus the shared Marking Scheme and Data File on the left. No files handy? Try the realistic multi-task Demo below.",
     emptyCheck1Lead: "Task Completion: ",
     emptyCheck1Body: "Checks every Marking Scheme point & catches sneaky Data File math/venue traps",
     emptyCheck2Lead: "Language: ",
     emptyCheck2Body: "Red-lines Chinglish & calls out wholesale lifting from the Data File",
     emptyCheck3Lead: "Appropriacy & Coherence: ",
     emptyCheck3Body: "Audits Proposal / Email / Letter format conventions, register & flow",
-    emptyDemoCta: "Try Realistic HKDSE Paper 3 Demo Report",
+    emptyDemoCta: "Try Realistic HKDSE Paper 3 Multi-Task Demo",
     // Report view
-    demoBanner: "Demo HKDSE Report (toggle spice levels & 廣東話 / EN live!)",
+    demoBanner: "Demo Multi-Task Report (switch tasks, spice levels & 廣東話 / EN live!)",
     quickRoast: { mild: "🌶️ Mild", medium: "🌶️🌶️ Medium", spicy: "🌶️🌶️🌶️ Spicy" } as Record<RoastLevel, string>,
     textTypePrefix: "Text Type: ",
     wordCount: (n: number) => `~${n} words`,
@@ -234,6 +262,34 @@ export const UI_COPY = {
     apiKeyHintPost: "in Vercel Environment Variables.",
     cancelBtn: "Cancel",
     saveBtn: "Save Settings",
+    // Multi-task strings
+    multiTaskHeader: "Student Scripts (Multi-Task Supported)",
+    multiTaskSub: "Add Task 8 / 9 / 10 (or multiple students) — all share the Marking Scheme & Data File below",
+    addTaskBtn: "Add Another Task",
+    taskDefaultName: (n: number) => `Task ${n}`,
+    taskLabelPlaceholder: "Task label (e.g. Task 8 Proposal / Student Name)",
+    taskNotePlaceholder: "Optional note (e.g. 'Grade Task 9 Formal Email only, ~200 words')",
+    removeTaskAria: "Remove this task",
+    sharedTag: "Shared",
+    step2SharedSub: "Snap photos or upload Marking Scheme PDF (shared across all tasks)",
+    step3SharedSub: "Snap pages or upload full Data File PDF (shared across all tasks)",
+    gradeMultiBtnIdle: (taskCount: number, fileCount: number) =>
+      taskCount > 1
+        ? `Roast & Grade All ${taskCount} Tasks (${fileCount} file${fileCount > 1 ? "s" : ""})`
+        : `Roast & Grade My Paper 3${fileCount > 0 ? ` (${fileCount} file${fileCount > 1 ? "s" : ""})` : ""}`,
+    gradingProgressBanner: (done: number, total: number, currentLabel: string) =>
+      `Grading ${Math.min(done + 1, total)} / ${total}: ${currentLabel} (${done} ready to read now!)`,
+    multiScoreboardTitle: "Combined Multi-Task Paper Scoreboard",
+    multiScoreboardCount: (done: number, total: number) => `${done} / ${total} tasks graded`,
+    copyAllTasksBtn: "Copy All Tasks",
+    copiedAllTasksBtn: "Copied All!",
+    retryTaskBtn: "Retry This Task",
+    taskPendingText: "Queued for red-pen inspection...",
+    taskGradingText: "Red-Pen Sir is roasting this task right now...",
+    taskPayloadTooLargeErr: (taskLabel: string, used: string) =>
+      `"${taskLabel}" plus shared files is ${used}, exceeding the ~3.2 MB per-request cap. Compress large PDFs or split pages.`,
+    sizeSummaryMulti: (maxUsed: string) =>
+      `Largest single request: ${maxUsed} / 3.2 MB (each task grades separately!)`,
   },
 } as const;
 
